@@ -12,12 +12,12 @@ class ContextSchemaField(UniversalBaseModel):
     A field definition within a context schema.
     """
 
-    key: typing.Optional[str] = pydantic.Field(default=None)
+    key: str = pydantic.Field()
     """
     The unique key for this field.
     """
 
-    name: typing.Optional[str] = pydantic.Field(default=None)
+    name: str = pydantic.Field()
     """
     Display name for this field.
     """
@@ -27,7 +27,7 @@ class ContextSchemaField(UniversalBaseModel):
     Description of this field.
     """
 
-    type: typing.Optional[ContextSchemaFieldType] = pydantic.Field(default=None)
+    type: ContextSchemaFieldType = pydantic.Field()
     """
     Data type of this field. `object` fields are parent nodes for dotted child facts; `function` fields are output-only.
     """

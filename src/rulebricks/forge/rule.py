@@ -15,6 +15,7 @@ import re
 
 if TYPE_CHECKING:
     from ..client import Rulebricks
+    from .rbm import RbmManifest
 
 
 class RulePublishError(Exception):
@@ -570,10 +571,10 @@ class Rule:
         self.groups = {}
         self.name = "Untitled Rule"
         self.description = ""
-        self.stable_id = None
         self.labels = None
         self.metadata = None
         self.id = str(uuid.uuid4())
+        self.stable_id = self.id
         self.created_at = datetime.utcnow().isoformat() + "Z"
         self.updated_at = self.created_at
         self.updated_by = "Rulebricks Forge SDK"
@@ -592,6 +593,12 @@ class Rule:
         self.published_request_schema = None
         self.published_response_schema = None
         self.published_groups = None
+        # Context/version metadata is retained for RBM safety checks but remains
+        # outside the legacy raw rule serialization used by update() and publish().
+        self.entity_id = None
+        self.entity_fields = None
+        self.execution_mode_override = None
+        self.context_version = None
 
     def set_workspace(self, rulebricks_client: Any) -> None:
         """
@@ -656,7 +663,7 @@ class Rule:
 
         # Set basic attributes
         rule.id = data.get('id', str(uuid.uuid4()))
-        rule.stable_id = data.get('stable_id', data.get('stableId'))
+        rule.stable_id = data.get('stable_id', data.get('stableId', rule.id))
         rule.name = data.get('name', 'Untitled Rule')
         rule.description = data.get('description', '')
         rule.labels = deepcopy(data.get('labels'))
@@ -678,6 +685,19 @@ class Rule:
         rule.sample_request = deepcopy(data.get('sampleRequest') or {})
         rule.sample_response = deepcopy(data.get('sampleResponse') or {})
         rule.folder_id = data.get('tag', None)
+        rule.entity_id = data.get(
+            'entity_id',
+            data.get(
+                'entityId',
+                data.get('entityExportId', data.get('entity_export_id')),
+            ),
+        )
+        rule.entity_fields = deepcopy(data.get('entity_fields', data.get('entityFields')))
+        rule.execution_mode_override = data.get(
+            'execution_mode_override',
+            data.get('executionModeOverride'),
+        )
+        rule.context_version = data.get('context_version', data.get('contextVersion'))
         rule.published_conditions = (
             data['published_conditions']
             if 'published_conditions' in data
@@ -1717,17 +1737,29 @@ class Rule:
 
         return tabulate(table_data, headers=headers, tablefmt="grid")
 
-    def export(self, directory: Optional[str] = None) -> str:
+    def to_manifest(self, **options: Any) -> 'RbmManifest':
+        """Build a canonical RBM v2 manifest for this local draft rule."""
+        from .rbm import RbmManifest
+
+        return RbmManifest.from_rule(self, **options)
+
+    def export(
+        self,
+        directory: Optional[str] = None,
+        format: str = "rbm",
+    ) -> str:
         """
         Export the rule to a file in the specified directory.
 
-        Creates a JSON file containing the complete rule definition. The filename
-        is automatically generated based on the rule name with a unique suffix if
-        needed to avoid conflicts.
+        Canonical RBM v2 is written by default. Pass ``format="legacy-rule-json"``
+        to retain the pre-v2.6.8 raw rule document. The filename is automatically
+        generated based on the rule name with a unique suffix if needed.
 
         Args:
             directory (Optional[str]): Directory where the file should be saved.
                                         If None, uses the current directory.
+            format (str): ``"rbm"`` for a canonical manifest, or
+                          ``"legacy-rule-json"`` for the raw rule payload.
 
         Returns:
             str: The path to the exported file.
@@ -1751,8 +1783,18 @@ class Rule:
             filename = f"{name_parts[0]}-Generated_{counter}.rbm"
             counter += 1
 
+        normalized_format = format.lower().replace("_", "-")
+        if normalized_format in {"rbm", "canonical", "canonical-rbm"}:
+            payload = self.to_manifest().to_dict()
+        elif normalized_format in {"legacy", "legacy-rule-json", "rule-json"}:
+            payload = self.to_dict()
+        else:
+            raise ValueError(
+                "format must be 'rbm' or 'legacy-rule-json'"
+            )
+
         with open(filename, 'w') as f:
-            json.dump(self.to_dict(), f, indent=2, default=str)
+            json.dump(payload, f, indent=2, default=str)
 
         return filename
 

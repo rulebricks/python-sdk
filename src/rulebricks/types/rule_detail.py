@@ -31,7 +31,7 @@ class RuleDetail(RuleBase):
 
     no_conditions: typing.Optional[int] = pydantic.Field(default=None)
     """
-    The number of condition rows configured for the rule. Uses the published condition count when the rule is published, otherwise the draft condition count.
+    The number of condition rows in the selected version. Without version, uses the published condition count when published, otherwise the draft condition count.
     """
 
     metadata: typing.Optional[typing.Dict[str, typing.Any]] = pydantic.Field(default=None)
@@ -52,12 +52,12 @@ class RuleDetail(RuleBase):
 
     request_schema: typing.Optional[typing.List[SchemaField]] = pydantic.Field(default=None)
     """
-    The request schema for the rule. Uses published schema when published, otherwise draft schema.
+    The request schema for the selected version. Without version, uses published schema when published, otherwise draft schema.
     """
 
     response_schema: typing.Optional[typing.List[SchemaField]] = pydantic.Field(default=None)
     """
-    The response schema for the rule. Uses published schema when published, otherwise draft schema.
+    The response schema for the selected version. Without version, uses published schema when published, otherwise draft schema.
     """
 
     if IS_PYDANTIC_V2:

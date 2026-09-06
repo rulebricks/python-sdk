@@ -11,15 +11,15 @@ from .pending_context_evaluation_response_status import PendingContextEvaluation
 
 class PendingContextEvaluationResponse(UniversalBaseModel):
     """
-    Returned with HTTP 202 when a rule or flow cannot run yet because required facts are missing. The evaluation is registered and fires automatically when the instance receives the missing facts (visible under the instance's /pending endpoint until then).
+    HTTP 202: required facts are missing. The registered rule/flow runs when those facts arrive and remains visible under `/pending` until then.
     """
 
-    status: typing.Optional[PendingContextEvaluationResponseStatus] = pydantic.Field(default=None)
+    status: PendingContextEvaluationResponseStatus = pydantic.Field()
     """
     Always 'pending'.
     """
 
-    context: typing.Optional[str] = pydantic.Field(default=None)
+    context: str = pydantic.Field()
     """
     Combined identifier in format 'contextSlug:instanceId'.
     """

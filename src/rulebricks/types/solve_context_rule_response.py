@@ -14,12 +14,12 @@ class SolveContextRuleResponse(UniversalBaseModel):
     Response after solving a rule against a context instance.
     """
 
-    status: typing.Optional[SolveContextRuleResponseStatus] = pydantic.Field(default=None)
+    status: SolveContextRuleResponseStatus = pydantic.Field()
     """
     Whether the rule executed successfully.
     """
 
-    context: typing.Optional[str] = pydantic.Field(default=None)
+    context: str = pydantic.Field()
     """
     Combined identifier in format 'contextSlug:instanceId'.
     """

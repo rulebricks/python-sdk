@@ -144,9 +144,10 @@ class Vocabulary:
 
         # Upsert the values dictionary
         request = {
-            "values": vocabulary_values or {},
-            "user_groups": user_groups or []
+            "values": vocabulary_values or {}
         }
+        if user_groups is not None:
+            request["user_groups"] = user_groups
         if metadata_by_name is not None:
             request["metadata_by_name"] = metadata_by_name
 

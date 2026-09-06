@@ -2,4 +2,15 @@
 
 import typing
 
-CascadeResultStatus = typing.Union[typing.Literal["solved", "error", "pending", "skipped_already_run"], typing.Any]
+CascadeResultStatus = typing.Union[
+    typing.Literal[
+        "solved",
+        "error",
+        "pending",
+        "skipped_already_run",
+        "skipped_in_progress",
+        "evaluation_error",
+        "infrastructure_error",
+    ],
+    typing.Any,
+]

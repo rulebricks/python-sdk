@@ -76,9 +76,9 @@ class RawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -98,9 +98,9 @@ class RawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -153,9 +153,9 @@ class RawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -175,9 +175,9 @@ class RawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -237,9 +237,9 @@ class RawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -292,9 +292,9 @@ class RawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -311,6 +311,10 @@ class RawRulesClient:
     def list(
         self,
         *,
+        id: typing.Optional[str] = None,
+        slug: typing.Optional[str] = None,
+        search: typing.Optional[str] = None,
+        version: typing.Optional[str] = None,
         folder: typing.Optional[str] = None,
         labels: typing.Optional[typing.Union[str, typing.Sequence[str]]] = None,
         user_group: typing.Optional[str] = None,
@@ -318,10 +322,22 @@ class RawRulesClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[RuleListResponse]:
         """
-        List all rules in the organization. Results are scoped to the API key holder's user groups. Optionally filter by folder name or ID, labels, user group name or ID when the API key has access to that group, or by name.
+        List rules in the organization, scoped to the API key holder's user groups. Combine folder, labels, user_group, id, slug, name, and search filters. When version is supplied, the filters must match exactly one accessible rule: multiple matches return 400 and no matches return 404. Version accepts a published version number, release environment slug, or latest, using the same publication and access checks as execution. A missing version or release returns 404. The response remains an array; schemas and condition count come from the selected version, while descriptive workspace metadata stays current. Without version, published rules use their published schemas and unpublished rules use their drafts.
 
         Parameters
         ----------
+        id : typing.Optional[str]
+            Filter by the exact rule or flow ID.
+
+        slug : typing.Optional[str]
+            Filter by the exact rule or flow slug (case-sensitive).
+
+        search : typing.Optional[str]
+            Match an exact ID or slug, or a case-insensitive substring of the name. Combined with all other filters.
+
+        version : typing.Optional[str]
+            Select a published version number (e.g. 3), release environment slug (e.g. production), or latest. Requires exactly one asset after all filters and permission checks. Multiple matches or an invalid version return 400; no match, an unpublished asset, or a missing version/release returns 404. The response is still a one-item array.
+
         folder : typing.Optional[str]
             Filter results by folder name or folder ID.
 
@@ -346,6 +362,10 @@ class RawRulesClient:
             "admin/rules/list",
             method="GET",
             params={
+                "id": id,
+                "slug": slug,
+                "search": search,
+                "version": version,
                 "folder": folder,
                 "labels": ",".join(map(str, labels)) if isinstance(labels, (list, tuple, set)) else labels,
                 "user_group": user_group,
@@ -367,6 +387,28 @@ class RawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        Error,
+                        parse_obj_as(
+                            type_=Error,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
                         Error,
                         parse_obj_as(
                             type_=Error,  # type: ignore
@@ -378,9 +420,9 @@ class RawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -444,9 +486,9 @@ class AsyncRawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -466,9 +508,9 @@ class AsyncRawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -523,9 +565,9 @@ class AsyncRawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -545,9 +587,9 @@ class AsyncRawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -607,9 +649,9 @@ class AsyncRawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -662,9 +704,9 @@ class AsyncRawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -681,6 +723,10 @@ class AsyncRawRulesClient:
     async def list(
         self,
         *,
+        id: typing.Optional[str] = None,
+        slug: typing.Optional[str] = None,
+        search: typing.Optional[str] = None,
+        version: typing.Optional[str] = None,
         folder: typing.Optional[str] = None,
         labels: typing.Optional[typing.Union[str, typing.Sequence[str]]] = None,
         user_group: typing.Optional[str] = None,
@@ -688,10 +734,22 @@ class AsyncRawRulesClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[RuleListResponse]:
         """
-        List all rules in the organization. Results are scoped to the API key holder's user groups. Optionally filter by folder name or ID, labels, user group name or ID when the API key has access to that group, or by name.
+        List rules in the organization, scoped to the API key holder's user groups. Combine folder, labels, user_group, id, slug, name, and search filters. When version is supplied, the filters must match exactly one accessible rule: multiple matches return 400 and no matches return 404. Version accepts a published version number, release environment slug, or latest, using the same publication and access checks as execution. A missing version or release returns 404. The response remains an array; schemas and condition count come from the selected version, while descriptive workspace metadata stays current. Without version, published rules use their published schemas and unpublished rules use their drafts.
 
         Parameters
         ----------
+        id : typing.Optional[str]
+            Filter by the exact rule or flow ID.
+
+        slug : typing.Optional[str]
+            Filter by the exact rule or flow slug (case-sensitive).
+
+        search : typing.Optional[str]
+            Match an exact ID or slug, or a case-insensitive substring of the name. Combined with all other filters.
+
+        version : typing.Optional[str]
+            Select a published version number (e.g. 3), release environment slug (e.g. production), or latest. Requires exactly one asset after all filters and permission checks. Multiple matches or an invalid version return 400; no match, an unpublished asset, or a missing version/release returns 404. The response is still a one-item array.
+
         folder : typing.Optional[str]
             Filter results by folder name or folder ID.
 
@@ -716,6 +774,10 @@ class AsyncRawRulesClient:
             "admin/rules/list",
             method="GET",
             params={
+                "id": id,
+                "slug": slug,
+                "search": search,
+                "version": version,
                 "folder": folder,
                 "labels": ",".join(map(str, labels)) if isinstance(labels, (list, tuple, set)) else labels,
                 "user_group": user_group,
@@ -737,6 +799,28 @@ class AsyncRawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        Error,
+                        parse_obj_as(
+                            type_=Error,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
                         Error,
                         parse_obj_as(
                             type_=Error,  # type: ignore
@@ -748,9 +832,9 @@ class AsyncRawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

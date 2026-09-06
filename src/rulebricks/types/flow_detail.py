@@ -10,9 +10,15 @@ from .flow_base import FlowBase
 from .flow_detail_context import FlowDetailContext
 from .flow_detail_origin_rule import FlowDetailOriginRule
 from .folder import Folder
+from .schema_field import SchemaField
 
 
 class FlowDetail(FlowBase):
+    request_schema: typing.Optional[typing.List[SchemaField]] = pydantic.Field(default=None)
+    """
+    The request schema embedded in the selected graph's origin rule. Without version, uses the published graph when published, otherwise the draft graph. Empty when the graph has no origin schema.
+    """
+
     published: typing.Optional[bool] = pydantic.Field(default=None)
     """
     Whether the flow is published.

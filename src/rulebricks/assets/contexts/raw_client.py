@@ -16,13 +16,13 @@ from ...errors.conflict_error import ConflictError
 from ...errors.internal_server_error import InternalServerError
 from ...errors.not_found_error import NotFoundError
 from ...types.context_detail import ContextDetail
-from ...types.context_list_response import ContextListResponse
 from ...types.context_schema import ContextSchema
 from ...types.create_context_response import CreateContextResponse
 from ...types.delete_context_response import DeleteContextResponse
 from ...types.error import Error
 from ...types.update_context_response import UpdateContextResponse
 from .types.create_context_request_on_schema_mismatch import CreateContextRequestOnSchemaMismatch
+from .types.list_contexts_response import ListContextsResponse
 from .types.update_context_request_on_schema_mismatch import UpdateContextRequestOnSchemaMismatch
 from pydantic import ValidationError
 
@@ -37,16 +37,24 @@ class RawContextsClient:
     def list(
         self,
         *,
+        limit: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
         folder: typing.Optional[str] = None,
         user_group: typing.Optional[str] = None,
         name: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[ContextListResponse]:
+    ) -> HttpResponse[ListContextsResponse]:
         """
-        Retrieve all contexts for the authenticated user. Results are scoped to the API key holder's user groups. Optionally filter by folder name or ID, by user group name or ID when the API key has access to that group, or by name.
+        List contexts accessible to the API key. Filter by context name, folder name/ID, or an accessible user group's name/ID. Returns an array when pagination is omitted; optional limit/cursor pagination returns {data,cursor} in descending creation time and ID order.
 
         Parameters
         ----------
+        limit : typing.Optional[int]
+            Page size; enables the {data,cursor} response.
+
+        cursor : typing.Optional[str]
+            Opaque cursor returned by the previous page; requires limit.
+
         folder : typing.Optional[str]
             Filter results by folder name or folder ID.
 
@@ -61,13 +69,15 @@ class RawContextsClient:
 
         Returns
         -------
-        HttpResponse[ContextListResponse]
+        HttpResponse[ListContextsResponse]
             Success
         """
         _response = self._client_wrapper.httpx_client.request(
             "admin/contexts",
             method="GET",
             params={
+                "limit": limit,
+                "cursor": cursor,
                 "folder": folder,
                 "user_group": user_group,
                 "name": name,
@@ -77,9 +87,9 @@ class RawContextsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    ContextListResponse,
+                    ListContextsResponse,
                     parse_obj_as(
-                        type_=ContextListResponse,  # type: ignore
+                        type_=ListContextsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -88,9 +98,9 @@ class RawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -115,6 +125,9 @@ class RawContextsClient:
         ttl_seconds: typing.Optional[int] = OMIT,
         history_limit: typing.Optional[int] = OMIT,
         on_schema_mismatch: typing.Optional[CreateContextRequestOnSchemaMismatch] = OMIT,
+        source_objects: typing.Optional[typing.Sequence[str]] = OMIT,
+        user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
+        folder: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[CreateContextResponse]:
         """
@@ -146,6 +159,15 @@ class RawContextsClient:
         on_schema_mismatch : typing.Optional[CreateContextRequestOnSchemaMismatch]
             How to handle submitted fields that don't match the schema: `ignore` drops them, `reject` fails the request (or the batch item), `store` persists them alongside declared facts.
 
+        source_objects : typing.Optional[typing.Sequence[str]]
+            Workspace object IDs associated with this context schema.
+
+        user_groups : typing.Optional[typing.Sequence[str]]
+            User groups allowed to access the context.
+
+        folder : typing.Optional[str]
+            Context folder ID.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -168,6 +190,9 @@ class RawContextsClient:
                 "ttl_seconds": ttl_seconds,
                 "history_limit": history_limit,
                 "on_schema_mismatch": on_schema_mismatch,
+                "source_objects": source_objects,
+                "user_groups": user_groups,
+                "folder": folder,
             },
             headers={
                 "content-type": "application/json",
@@ -189,9 +214,9 @@ class RawContextsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -211,9 +236,9 @@ class RawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -274,9 +299,9 @@ class RawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -302,6 +327,9 @@ class RawContextsClient:
         ttl_seconds: typing.Optional[int] = OMIT,
         history_limit: typing.Optional[int] = OMIT,
         on_schema_mismatch: typing.Optional[UpdateContextRequestOnSchemaMismatch] = OMIT,
+        source_objects: typing.Optional[typing.Sequence[str]] = OMIT,
+        user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
+        folder: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateContextResponse]:
         """
@@ -336,6 +364,15 @@ class RawContextsClient:
         on_schema_mismatch : typing.Optional[UpdateContextRequestOnSchemaMismatch]
             How to handle submitted fields that don't match the schema: `ignore` drops them, `reject` fails the request (or the batch item), `store` persists them alongside declared facts.
 
+        source_objects : typing.Optional[typing.Sequence[str]]
+            Workspace object IDs associated with this context schema.
+
+        user_groups : typing.Optional[typing.Sequence[str]]
+            User groups allowed to access the context.
+
+        folder : typing.Optional[str]
+            Context folder ID.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -358,6 +395,9 @@ class RawContextsClient:
                 "ttl_seconds": ttl_seconds,
                 "history_limit": history_limit,
                 "on_schema_mismatch": on_schema_mismatch,
+                "source_objects": source_objects,
+                "user_groups": user_groups,
+                "folder": folder,
             },
             headers={
                 "content-type": "application/json",
@@ -379,9 +419,9 @@ class RawContextsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -401,9 +441,9 @@ class RawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -466,9 +506,9 @@ class RawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -490,16 +530,24 @@ class AsyncRawContextsClient:
     async def list(
         self,
         *,
+        limit: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
         folder: typing.Optional[str] = None,
         user_group: typing.Optional[str] = None,
         name: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[ContextListResponse]:
+    ) -> AsyncHttpResponse[ListContextsResponse]:
         """
-        Retrieve all contexts for the authenticated user. Results are scoped to the API key holder's user groups. Optionally filter by folder name or ID, by user group name or ID when the API key has access to that group, or by name.
+        List contexts accessible to the API key. Filter by context name, folder name/ID, or an accessible user group's name/ID. Returns an array when pagination is omitted; optional limit/cursor pagination returns {data,cursor} in descending creation time and ID order.
 
         Parameters
         ----------
+        limit : typing.Optional[int]
+            Page size; enables the {data,cursor} response.
+
+        cursor : typing.Optional[str]
+            Opaque cursor returned by the previous page; requires limit.
+
         folder : typing.Optional[str]
             Filter results by folder name or folder ID.
 
@@ -514,13 +562,15 @@ class AsyncRawContextsClient:
 
         Returns
         -------
-        AsyncHttpResponse[ContextListResponse]
+        AsyncHttpResponse[ListContextsResponse]
             Success
         """
         _response = await self._client_wrapper.httpx_client.request(
             "admin/contexts",
             method="GET",
             params={
+                "limit": limit,
+                "cursor": cursor,
                 "folder": folder,
                 "user_group": user_group,
                 "name": name,
@@ -530,9 +580,9 @@ class AsyncRawContextsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    ContextListResponse,
+                    ListContextsResponse,
                     parse_obj_as(
-                        type_=ContextListResponse,  # type: ignore
+                        type_=ListContextsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -541,9 +591,9 @@ class AsyncRawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -568,6 +618,9 @@ class AsyncRawContextsClient:
         ttl_seconds: typing.Optional[int] = OMIT,
         history_limit: typing.Optional[int] = OMIT,
         on_schema_mismatch: typing.Optional[CreateContextRequestOnSchemaMismatch] = OMIT,
+        source_objects: typing.Optional[typing.Sequence[str]] = OMIT,
+        user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
+        folder: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[CreateContextResponse]:
         """
@@ -599,6 +652,15 @@ class AsyncRawContextsClient:
         on_schema_mismatch : typing.Optional[CreateContextRequestOnSchemaMismatch]
             How to handle submitted fields that don't match the schema: `ignore` drops them, `reject` fails the request (or the batch item), `store` persists them alongside declared facts.
 
+        source_objects : typing.Optional[typing.Sequence[str]]
+            Workspace object IDs associated with this context schema.
+
+        user_groups : typing.Optional[typing.Sequence[str]]
+            User groups allowed to access the context.
+
+        folder : typing.Optional[str]
+            Context folder ID.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -621,6 +683,9 @@ class AsyncRawContextsClient:
                 "ttl_seconds": ttl_seconds,
                 "history_limit": history_limit,
                 "on_schema_mismatch": on_schema_mismatch,
+                "source_objects": source_objects,
+                "user_groups": user_groups,
+                "folder": folder,
             },
             headers={
                 "content-type": "application/json",
@@ -642,9 +707,9 @@ class AsyncRawContextsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -664,9 +729,9 @@ class AsyncRawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -729,9 +794,9 @@ class AsyncRawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -757,6 +822,9 @@ class AsyncRawContextsClient:
         ttl_seconds: typing.Optional[int] = OMIT,
         history_limit: typing.Optional[int] = OMIT,
         on_schema_mismatch: typing.Optional[UpdateContextRequestOnSchemaMismatch] = OMIT,
+        source_objects: typing.Optional[typing.Sequence[str]] = OMIT,
+        user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
+        folder: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateContextResponse]:
         """
@@ -791,6 +859,15 @@ class AsyncRawContextsClient:
         on_schema_mismatch : typing.Optional[UpdateContextRequestOnSchemaMismatch]
             How to handle submitted fields that don't match the schema: `ignore` drops them, `reject` fails the request (or the batch item), `store` persists them alongside declared facts.
 
+        source_objects : typing.Optional[typing.Sequence[str]]
+            Workspace object IDs associated with this context schema.
+
+        user_groups : typing.Optional[typing.Sequence[str]]
+            User groups allowed to access the context.
+
+        folder : typing.Optional[str]
+            Context folder ID.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -813,6 +890,9 @@ class AsyncRawContextsClient:
                 "ttl_seconds": ttl_seconds,
                 "history_limit": history_limit,
                 "on_schema_mismatch": on_schema_mismatch,
+                "source_objects": source_objects,
+                "user_groups": user_groups,
+                "folder": folder,
             },
             headers={
                 "content-type": "application/json",
@@ -834,9 +914,9 @@ class AsyncRawContextsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -856,9 +936,9 @@ class AsyncRawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -921,9 +1001,9 @@ class AsyncRawContextsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

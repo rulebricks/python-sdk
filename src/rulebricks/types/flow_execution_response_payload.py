@@ -2,6 +2,6 @@
 
 import typing
 
-from .dynamic_response_payload import DynamicResponsePayload
+from .flow_execution_result import FlowExecutionResult
 
-FlowExecutionResponsePayload = typing.Union[DynamicResponsePayload, typing.List[DynamicResponsePayload]]
+FlowExecutionResponsePayload = typing.Union[FlowExecutionResult, typing.List[FlowExecutionResult]]

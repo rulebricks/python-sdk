@@ -4,7 +4,11 @@ import datetime as dt
 import typing
 
 import pydantic
+import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ..core.serialization import FieldMetadata
+from .context_schema import ContextSchema
+from .create_context_response_on_schema_mismatch import CreateContextResponseOnSchemaMismatch
 
 
 class CreateContextResponse(UniversalBaseModel):
@@ -27,6 +31,26 @@ class CreateContextResponse(UniversalBaseModel):
     The name of the context.
     """
 
+    description: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The description of the context.
+    """
+
+    schema_: typing_extensions.Annotated[
+        typing.Optional[ContextSchema], FieldMetadata(alias="schema"), pydantic.Field(alias="schema")
+    ] = None
+    identity_fact: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The identity fact path.
+    """
+
+    ttl_seconds: typing.Optional[int] = None
+    history_limit: typing.Optional[int] = None
+    on_schema_mismatch: typing.Optional[CreateContextResponseOnSchemaMismatch] = None
+    auto_execute_decisions: typing.Optional[bool] = None
+    source_objects: typing.Optional[typing.List[str]] = None
+    user_groups: typing.Optional[typing.List[str]] = None
+    folder: typing.Optional[str] = None
     created_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
     """
     Creation timestamp.

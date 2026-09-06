@@ -4,5 +4,5 @@ import typing
 
 DynamicResponsePayload = typing.Dict[str, typing.Any]
 """
-Dynamic response payload from rule execution. Structure depends on rule configuration.
+Dynamic response payload from rule or flow execution. Structure depends on the configured output.
 """

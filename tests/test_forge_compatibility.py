@@ -700,13 +700,15 @@ def test_set_alias_allows_app_supported_underscores():
     assert rule.slug == "health_plan"
 
 
-def test_export_uses_dashboard_supported_rbm_extension(tmp_path):
+def test_export_uses_canonical_rbm_extension(tmp_path):
     rule = Rule().set_name("Example Rule")
 
     exported_path = Path(rule.export(str(tmp_path)))
+    payload = json.loads(exported_path.read_text())
 
     assert exported_path.suffix == ".rbm"
-    assert json.loads(exported_path.read_text()) == rule.to_dict()
+    assert payload["schema_version"] == 2
+    assert payload["rules"][0]["data"]["name"] == "Example Rule"
 
 
 def test_published_snapshots_round_trip_and_are_omitted_when_absent():
@@ -1046,7 +1048,6 @@ def test_vocabulary_set_clears_cached_values():
     assert Vocabulary._cache == {}
     workspace.values.update.assert_called_once_with(
         values={"stale": "updated"},
-        user_groups=[],
     )
 
 

@@ -52,6 +52,11 @@ class ContextBase(UniversalBaseModel):
     How to handle submitted fields that don't match the schema: `ignore` drops them, `reject` fails the request (or batch item), and `store` persists them alongside declared facts.
     """
 
+    source_objects: typing.Optional[typing.List[str]] = pydantic.Field(default=None)
+    """
+    Workspace object IDs associated with this context schema.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

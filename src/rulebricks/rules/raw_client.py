@@ -17,10 +17,9 @@ from ..errors.internal_server_error import InternalServerError
 from ..errors.service_unavailable_error import ServiceUnavailableError
 from ..types.bulk_rule_response_item import BulkRuleResponseItem
 from ..types.dynamic_request_payload import DynamicRequestPayload
-from ..types.dynamic_response_payload import DynamicResponsePayload
-from ..types.error import Error
 from ..types.parallel_solve_request import ParallelSolveRequest
 from ..types.parallel_solve_response import ParallelSolveResponse
+from ..types.rule_execution_result import RuleExecutionResult
 from pydantic import ValidationError
 
 # this is used as the default value for optional parameters
@@ -38,7 +37,7 @@ class RawRulesClient:
         version: str = "latest",
         request: DynamicRequestPayload,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[DynamicResponsePayload]:
+    ) -> HttpResponse[RuleExecutionResult]:
         """
         Executes a single rule identified by a unique slug. The request and response formats are dynamic, dependent on the rule configuration. Optionally target a specific published version (e.g. `3`) or a release environment (e.g. `production`) via the `version` path segment; `latest` (the default) executes the current published version.
 
@@ -57,8 +56,8 @@ class RawRulesClient:
 
         Returns
         -------
-        HttpResponse[DynamicResponsePayload]
-            Rule execution successful. The response structure depends on the rule configuration. A Collect Matches rule returns a `{ "results": [...] }` envelope; zero matches returns HTTP 200 with `{ "results": [] }`.
+        HttpResponse[RuleExecutionResult]
+            Rule execution completed. The response is either the rule-defined result or an `{ "error": "..." }` execution-failure payload, both with HTTP 200. A Collect Matches rule returns a `{ "results": [...] }` envelope; zero matches returns `{ "results": [] }`.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"solve/{encode_path_param(slug)}/{encode_path_param(version)}",
@@ -73,9 +72,9 @@ class RawRulesClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    DynamicResponsePayload,
+                    RuleExecutionResult,
                     parse_obj_as(
-                        type_=DynamicResponsePayload,  # type: ignore
+                        type_=RuleExecutionResult,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -84,9 +83,9 @@ class RawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -95,9 +94,9 @@ class RawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -160,7 +159,7 @@ class RawRulesClient:
         Returns
         -------
         HttpResponse[typing.List[BulkRuleResponseItem]]
-            Bulk rule execution successful. The response is an array of results, each dependent on the rule configuration. For a Collect Matches rule, each array item is a `{ "results": [...] }` envelope; an input with zero matches returns `{ "results": [] }` without failing the bulk request.
+            Bulk rule execution completed. The response contains exactly one item per input in input order. Each item is either the rule-defined result or an `{ "error": "..." }` execution-failure payload; execution failures are never represented as `null`. For a Collect Matches rule, each item is a `{ "results": [...] }` envelope and zero matches returns `{ "results": [] }`.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"bulk-solve/{encode_path_param(slug)}/{encode_path_param(version)}",
@@ -186,9 +185,9 @@ class RawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -197,9 +196,9 @@ class RawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -276,9 +275,9 @@ class RawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -287,9 +286,9 @@ class RawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -337,7 +336,7 @@ class AsyncRawRulesClient:
         version: str = "latest",
         request: DynamicRequestPayload,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[DynamicResponsePayload]:
+    ) -> AsyncHttpResponse[RuleExecutionResult]:
         """
         Executes a single rule identified by a unique slug. The request and response formats are dynamic, dependent on the rule configuration. Optionally target a specific published version (e.g. `3`) or a release environment (e.g. `production`) via the `version` path segment; `latest` (the default) executes the current published version.
 
@@ -356,8 +355,8 @@ class AsyncRawRulesClient:
 
         Returns
         -------
-        AsyncHttpResponse[DynamicResponsePayload]
-            Rule execution successful. The response structure depends on the rule configuration. A Collect Matches rule returns a `{ "results": [...] }` envelope; zero matches returns HTTP 200 with `{ "results": [] }`.
+        AsyncHttpResponse[RuleExecutionResult]
+            Rule execution completed. The response is either the rule-defined result or an `{ "error": "..." }` execution-failure payload, both with HTTP 200. A Collect Matches rule returns a `{ "results": [...] }` envelope; zero matches returns `{ "results": [] }`.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"solve/{encode_path_param(slug)}/{encode_path_param(version)}",
@@ -372,9 +371,9 @@ class AsyncRawRulesClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    DynamicResponsePayload,
+                    RuleExecutionResult,
                     parse_obj_as(
-                        type_=DynamicResponsePayload,  # type: ignore
+                        type_=RuleExecutionResult,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -383,9 +382,9 @@ class AsyncRawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -394,9 +393,9 @@ class AsyncRawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -459,7 +458,7 @@ class AsyncRawRulesClient:
         Returns
         -------
         AsyncHttpResponse[typing.List[BulkRuleResponseItem]]
-            Bulk rule execution successful. The response is an array of results, each dependent on the rule configuration. For a Collect Matches rule, each array item is a `{ "results": [...] }` envelope; an input with zero matches returns `{ "results": [] }` without failing the bulk request.
+            Bulk rule execution completed. The response contains exactly one item per input in input order. Each item is either the rule-defined result or an `{ "error": "..." }` execution-failure payload; execution failures are never represented as `null`. For a Collect Matches rule, each item is a `{ "results": [...] }` envelope and zero matches returns `{ "results": [] }`.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"bulk-solve/{encode_path_param(slug)}/{encode_path_param(version)}",
@@ -485,9 +484,9 @@ class AsyncRawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -496,9 +495,9 @@ class AsyncRawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -575,9 +574,9 @@ class AsyncRawRulesClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -586,9 +585,9 @@ class AsyncRawRulesClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

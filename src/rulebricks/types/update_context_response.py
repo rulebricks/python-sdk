@@ -4,7 +4,11 @@ import datetime as dt
 import typing
 
 import pydantic
+import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ..core.serialization import FieldMetadata
+from .context_schema import ContextSchema
+from .update_context_response_on_schema_mismatch import UpdateContextResponseOnSchemaMismatch
 
 
 class UpdateContextResponse(UniversalBaseModel):
@@ -27,6 +31,18 @@ class UpdateContextResponse(UniversalBaseModel):
     The name of the updated context.
     """
 
+    description: typing.Optional[str] = None
+    schema_: typing_extensions.Annotated[
+        typing.Optional[ContextSchema], FieldMetadata(alias="schema"), pydantic.Field(alias="schema")
+    ] = None
+    identity_fact: typing.Optional[str] = None
+    ttl_seconds: typing.Optional[int] = None
+    history_limit: typing.Optional[int] = None
+    on_schema_mismatch: typing.Optional[UpdateContextResponseOnSchemaMismatch] = None
+    auto_execute_decisions: typing.Optional[bool] = None
+    source_objects: typing.Optional[typing.List[str]] = None
+    user_groups: typing.Optional[typing.List[str]] = None
+    folder: typing.Optional[str] = None
     updated_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
     """
     Timestamp of when the context was updated.

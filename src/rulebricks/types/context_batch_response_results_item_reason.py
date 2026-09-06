@@ -4,7 +4,12 @@ import typing
 
 ContextBatchResponseResultsItemReason = typing.Union[
     typing.Literal[
-        "not_ready", "inputs_unchanged", "no_bound_assets", "auto_execute_disabled", "execution_unavailable"
+        "not_ready",
+        "inputs_unchanged",
+        "no_bound_assets",
+        "auto_execute_disabled",
+        "execution_unavailable",
+        "execution_in_progress",
     ],
     typing.Any,
 ]

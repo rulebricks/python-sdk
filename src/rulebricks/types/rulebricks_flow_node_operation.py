@@ -2,4 +2,4 @@
 
 import typing
 
-RulebricksFlowNodeOperation = typing.Union[typing.Literal["read", "update", "delete", "batch_update"], typing.Any]
+RulebricksFlowNodeOperation = typing.Union[typing.Literal["read", "update", "delete"], typing.Any]

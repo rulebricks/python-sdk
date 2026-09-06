@@ -45,13 +45,13 @@ def test_type_checking_exports_match_runtime_exports() -> None:
 
 
 def test_forge_is_importable_from_package_root() -> None:
-    from rulebricks import Condition, Rule, Vocabulary, VocabularyValue
     from rulebricks import forge
 
-    assert Rule is forge.Rule
-    assert Condition is forge.Condition
-    assert Vocabulary is forge.Vocabulary
-    assert VocabularyValue is forge.VocabularyValue
+    assert "RbmManifest" in forge.__all__
+    for name in forge.__all__:
+        assert name in rulebricks.__all__
+        assert rulebricks._dynamic_imports[name] == ".forge"
+        assert getattr(rulebricks, name) is getattr(forge, name)
 
 
 def test_resource_properties_expose_return_types() -> None:

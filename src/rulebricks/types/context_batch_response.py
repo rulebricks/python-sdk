@@ -15,6 +15,11 @@ class ContextBatchResponse(UniversalBaseModel):
     Response from a context batch: admission counts, per-record rejections, execution outcomes, and the resolved state of every touched instance.
     """
 
+    cascade_rejections: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = pydantic.Field(default=None)
+    """
+    Dependent work rejected or left incomplete; retained even when include narrows the response. Retry after correcting the failure.
+    """
+
     context: typing.Optional[str] = pydantic.Field(default=None)
     """
     The context slug.

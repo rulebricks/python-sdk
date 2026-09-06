@@ -1,0 +1,130 @@
+{
+  "schema_version": 2,
+  "name": "Cross-language approval rule",
+  "description": "Canonical RBM v2 golden fixture",
+  "exported_at": "2026-09-06T00:00:00.000Z",
+  "contexts": [],
+  "values": [],
+  "rules": [
+    {
+      "_exportId": "rule_000",
+      "stableId": "4f2f6b43-3f0a-4c75-8f0e-7af57adb4e21",
+      "data": {
+        "slug": "cross-language-approval",
+        "name": "Cross-language Approval",
+        "description": "Approves applicants meeting the score threshold",
+        "labels": [
+          "golden",
+          "portable"
+        ],
+        "requestSchema": [
+          {
+            "key": "score",
+            "name": "Score",
+            "type": "number",
+            "defaultValue": 0
+          },
+          {
+            "key": "country",
+            "name": "Country",
+            "type": "string",
+            "defaultValue": "US"
+          }
+        ],
+        "responseSchema": [
+          {
+            "key": "approved",
+            "name": "Approved",
+            "type": "boolean",
+            "defaultValue": false
+          },
+          {
+            "key": "reason",
+            "name": "Reason",
+            "type": "string",
+            "defaultValue": ""
+          }
+        ],
+        "sampleRequest": {
+          "score": 750,
+          "country": "US"
+        },
+        "sampleResponse": {
+          "approved": true,
+          "reason": "eligible"
+        },
+        "testRequest": {
+          "score": 750,
+          "country": "US"
+        },
+        "testSuite": [
+          {
+            "id": "golden-fixture-test",
+            "name": "approves an eligible applicant",
+            "request": {
+              "score": 750,
+              "country": "US"
+            },
+            "response": {
+              "approved": true,
+              "reason": "eligible"
+            },
+            "critical": true
+          }
+        ],
+        "conditions": [
+          {
+            "request": {
+              "score": {
+                "op": "greaterThanOrEqual",
+                "args": [
+                  700
+                ]
+              },
+              "country": {
+                "op": "equals",
+                "args": [
+                  "US"
+                ]
+              }
+            },
+            "response": {
+              "approved": {
+                "value": true
+              },
+              "reason": {
+                "value": "eligible"
+              }
+            },
+            "settings": {}
+          }
+        ],
+        "groups": {},
+        "settings": {
+          "schemaValidation": true
+        },
+        "form": null,
+        "no_conditions": 1,
+        "metadata": {
+          "owner": "sdk-contracts",
+          "fixture": "rbm-v2-rule"
+        },
+        "published": false,
+        "publishedAt": null,
+        "published_requestSchema": null,
+        "published_responseSchema": null,
+        "published_conditions": null,
+        "published_groups": null,
+        "entity_fields": null,
+        "execution_mode_override": null,
+        "context_version": null,
+        "history": []
+      },
+      "entityExportId": null,
+      "valueExportIds": [],
+      "currentVersion": null,
+      "versions": []
+    }
+  ],
+  "flows": []
+}

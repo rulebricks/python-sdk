@@ -2,6 +2,7 @@ from .rule import Rule, Condition, RuleTest, RulePublishError
 from .operators import BooleanField, NumberField, StringField, DateField, ListField
 from .vocabulary import Vocabulary, VocabularyValue
 from .types.values import VocabularyValueNotFoundError, TypeMismatchError
+from .rbm import RbmManifest
 
 __all__ = [
     "Rule",
@@ -17,4 +18,5 @@ __all__ = [
     "VocabularyValue",
     "VocabularyValueNotFoundError",
     "TypeMismatchError",
+    "RbmManifest",
 ]

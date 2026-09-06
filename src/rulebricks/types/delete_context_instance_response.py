@@ -4,11 +4,24 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .context_cascade_summary import ContextCascadeSummary
+from .delete_context_instance_response_cascade_recovery import DeleteContextInstanceResponseCascadeRecovery
 
 
 class DeleteContextInstanceResponse(UniversalBaseModel):
     """
     Response after deleting a context instance.
+    """
+
+    execution_degraded: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The source was deleted but dependent reevaluation did not complete.
+    """
+
+    cascaded: typing.Optional[typing.List[ContextCascadeSummary]] = None
+    cascade_recovery: typing.Optional[DeleteContextInstanceResponseCascadeRecovery] = pydantic.Field(default=None)
+    """
+    Information needed to reconcile dependent work after physical source deletion. Retain this response; an identical delete cannot reconstruct removed facts.
     """
 
     message: typing.Optional[str] = pydantic.Field(default=None)

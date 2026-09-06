@@ -6,12 +6,13 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import CreateContextRequestOnSchemaMismatch, UpdateContextRequestOnSchemaMismatch
+    from .types import CreateContextRequestOnSchemaMismatch, ListContextsResponse, UpdateContextRequestOnSchemaMismatch
     from . import relationships
     from .relationships import CreateRelationshipRequestRelationType
 _dynamic_imports: typing.Dict[str, str] = {
     "CreateContextRequestOnSchemaMismatch": ".types",
     "CreateRelationshipRequestRelationType": ".relationships",
+    "ListContextsResponse": ".types",
     "UpdateContextRequestOnSchemaMismatch": ".types",
     "relationships": ".relationships",
 }
@@ -41,6 +42,7 @@ def __dir__():
 __all__ = [
     "CreateContextRequestOnSchemaMismatch",
     "CreateRelationshipRequestRelationType",
+    "ListContextsResponse",
     "UpdateContextRequestOnSchemaMismatch",
     "relationships",
 ]

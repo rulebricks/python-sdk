@@ -15,7 +15,6 @@ from ..errors.bad_request_error import BadRequestError
 from ..errors.gateway_timeout_error import GatewayTimeoutError
 from ..errors.internal_server_error import InternalServerError
 from ..errors.service_unavailable_error import ServiceUnavailableError
-from ..types.error import Error
 from ..types.flow_execution_request_payload import FlowExecutionRequestPayload
 from ..types.flow_execution_response_payload import FlowExecutionResponsePayload
 from pydantic import ValidationError
@@ -37,7 +36,7 @@ class RawFlowsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[FlowExecutionResponsePayload]:
         """
-        Execute a flow by slug and optional version. Policy failures return `{ error }` with status 200, including per-item errors for bulk requests. Errors: 400 invalid input, 500 unhandled execution failure, 503 unavailable, 504 timeout.
+        Execute a flow by slug and optional version. The flow setting `failedResponseMode` controls execution-failure responses: a missing or invalid value is treated as `return` (the default), which returns an `{ "error": "..." }` payload with HTTP 200; `fail` returns HTTP 400 for input/schema failures and HTTP 500 for escalated policy/runtime failures. Request- and entity-level errors, capacity errors, and infrastructure failures remain non-2xx responses as documented.
 
         Parameters
         ----------
@@ -55,7 +54,7 @@ class RawFlowsClient:
         Returns
         -------
         HttpResponse[FlowExecutionResponsePayload]
-            Flow execution successful. Returns one object for a single request or an array for a bulk request.
+            Flow execution completed. An object input returns one result; a list input returns exactly one item per input in input order. Each result is either the flow-defined output or an `{ "error": "..." }` execution-failure payload. List execution failures are never represented as `null`.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"flows/{encode_path_param(slug)}/{encode_path_param(version)}",
@@ -83,9 +82,9 @@ class RawFlowsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -94,9 +93,9 @@ class RawFlowsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -146,7 +145,7 @@ class AsyncRawFlowsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[FlowExecutionResponsePayload]:
         """
-        Execute a flow by slug and optional version. Policy failures return `{ error }` with status 200, including per-item errors for bulk requests. Errors: 400 invalid input, 500 unhandled execution failure, 503 unavailable, 504 timeout.
+        Execute a flow by slug and optional version. The flow setting `failedResponseMode` controls execution-failure responses: a missing or invalid value is treated as `return` (the default), which returns an `{ "error": "..." }` payload with HTTP 200; `fail` returns HTTP 400 for input/schema failures and HTTP 500 for escalated policy/runtime failures. Request- and entity-level errors, capacity errors, and infrastructure failures remain non-2xx responses as documented.
 
         Parameters
         ----------
@@ -164,7 +163,7 @@ class AsyncRawFlowsClient:
         Returns
         -------
         AsyncHttpResponse[FlowExecutionResponsePayload]
-            Flow execution successful. Returns one object for a single request or an array for a bulk request.
+            Flow execution completed. An object input returns one result; a list input returns exactly one item per input in input order. Each result is either the flow-defined output or an `{ "error": "..." }` execution-failure payload. List execution failures are never represented as `null`.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"flows/{encode_path_param(slug)}/{encode_path_param(version)}",
@@ -192,9 +191,9 @@ class AsyncRawFlowsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -203,9 +202,9 @@ class AsyncRawFlowsClient:
                 raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        Error,
+                        typing.Any,
                         parse_obj_as(
-                            type_=Error,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

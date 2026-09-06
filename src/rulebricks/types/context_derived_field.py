@@ -4,12 +4,18 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .context_derived_field_type import ContextDerivedFieldType
 
 
-class BulkRuleResponseItemError(UniversalBaseModel):
-    error: typing.Optional[str] = pydantic.Field(default=None)
+class ContextDerivedField(UniversalBaseModel):
+    key: str
+    name: str
+    expression: str
+    description: typing.Optional[str] = None
+    type: typing.Optional[ContextDerivedFieldType] = None
+    default_value: typing.Optional[typing.Any] = pydantic.Field(default=None)
     """
-    Error message if this specific item failed to process
+    Fallback value matching type (string when type is omitted).
     """
 
     if IS_PYDANTIC_V2:

@@ -2,7 +2,7 @@
 
 import typing
 
-from .bulk_rule_response_item_error import BulkRuleResponseItemError
 from .dynamic_response_payload import DynamicResponsePayload
+from .execution_error_result import ExecutionErrorResult
 
-BulkRuleResponseItem = typing.Union[DynamicResponsePayload, BulkRuleResponseItemError]
+BulkRuleResponseItem = typing.Union[DynamicResponsePayload, ExecutionErrorResult]

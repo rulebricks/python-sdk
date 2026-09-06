@@ -12,12 +12,12 @@ class SolveContextFlowResponse(UniversalBaseModel):
     Response after executing a flow against a context instance.
     """
 
-    status: typing.Optional[SolveContextFlowResponseStatus] = pydantic.Field(default=None)
+    status: SolveContextFlowResponseStatus = pydantic.Field()
     """
     Whether the flow executed successfully.
     """
 
-    context: typing.Optional[str] = pydantic.Field(default=None)
+    context: str = pydantic.Field()
     """
     Combined identifier in format 'contextSlug:instanceId'.
     """

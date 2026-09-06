@@ -34,14 +34,14 @@ class CascadeResult(UniversalBaseModel):
     Flow entries only: the run's execution ID, accepted by `/decisions/query` `trace`.
     """
 
-    status: typing.Optional[CascadeResultStatus] = pydantic.Field(default=None)
+    status: CascadeResultStatus = pydantic.Field()
     """
     Whether the evaluation succeeded, failed, remains pending, or was skipped because the same inputs already completed successfully.
     """
 
     result: typing.Optional[typing.Dict[str, typing.Any]] = pydantic.Field(default=None)
     """
-    The evaluation output.
+    The evaluation output. In ordinary Context submit responses, present only when include contains execution_results.
     """
 
     auto_executed: typing.Optional[bool] = pydantic.Field(default=None)

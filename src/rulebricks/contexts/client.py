@@ -12,6 +12,10 @@ from ..types.context_instance_pending_response import ContextInstancePendingResp
 from ..types.context_instance_state import ContextInstanceState
 from ..types.delete_context_instance_response import DeleteContextInstanceResponse
 from ..types.dynamic_request_payload import DynamicRequestPayload
+from ..types.solve_context_flow_request import SolveContextFlowRequest
+from ..types.solve_context_flow_response import SolveContextFlowResponse
+from ..types.solve_context_rule_request import SolveContextRuleRequest
+from ..types.solve_context_rule_response import SolveContextRuleResponse
 from ..types.submit_context_data_request import SubmitContextDataRequest
 from ..types.submit_context_data_response import SubmitContextDataResponse
 from .raw_client import AsyncRawContextsClient, RawContextsClient
@@ -40,6 +44,7 @@ class ContextsClient:
         slug: str,
         instance: str,
         *,
+        include: typing.Optional[str] = None,
         include_relations: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ContextInstanceState:
@@ -54,8 +59,11 @@ class ContextsClient:
         instance : str
             The unique identifier for the context instance.
 
+        include : typing.Optional[str]
+            Select comma-separated fields; `context` is always returned. Default: state and execution summaries. Opt-ins: `executions` (GET last-run metadata), `execution_results` (POST `cascaded[].result`). Unavailable fields are omitted; relations require `include_relations`. History: `/history`. Fields: positions, is_new, status, have, need, state, derived, expires_at, created_at, updated_at, executions, executed, triggered, reason, cascaded, relations, execution_results.
+
         include_relations : typing.Optional[str]
-            Comma-separated relationship names to include in the response under a 'relations' key (has_many relations return a list of related instance states; has_one/belongs_to return a single state or null). Use '*' for all relationships. Omitted by default - related instances are never fetched into the payload unrequested.
+            Include named relationships under `relations` (comma-separated; `*` for all). `has_many` returns a list; `has_one`/`belongs_to` return one state or null. Omitted by default.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -78,7 +86,7 @@ class ContextsClient:
         )
         """
         _response = self._raw_client.get(
-            slug, instance, include_relations=include_relations, request_options=request_options
+            slug, instance, include=include, include_relations=include_relations, request_options=request_options
         )
         return _response.data
 
@@ -88,10 +96,11 @@ class ContextsClient:
         instance: str,
         *,
         request: SubmitContextDataRequest,
+        include: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SubmitContextDataResponse:
         """
-        Submit data to a context instance, creating it if it doesn't exist. May trigger bound rule/flow evaluations.
+        Submit data to a context instance, creating it if it doesn't exist. May trigger bound rule/flow evaluations. Each instance supports up to 64 MiB of combined stored state and execution metadata, measured as serialized database JSON. Deployment transport limits and execution deadlines also apply.
 
         Parameters
         ----------
@@ -102,6 +111,9 @@ class ContextsClient:
             The unique identifier for the context instance.
 
         request : SubmitContextDataRequest
+
+        include : typing.Optional[str]
+            Select comma-separated fields; `context` is always returned. Default: state and execution summaries. Opt-ins: `executions` (GET last-run metadata), `execution_results` (POST `cascaded[].result`). Unavailable fields are omitted; relations require `include_relations`. History: `/history`. Fields: positions, is_new, status, have, need, state, derived, expires_at, created_at, updated_at, executions, executed, triggered, reason, cascaded, relations, execution_results.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -124,7 +136,9 @@ class ContextsClient:
             request={"email": "customer@example.com", "age": 30},
         )
         """
-        _response = self._raw_client.submit(slug, instance, request=request, request_options=request_options)
+        _response = self._raw_client.submit(
+            slug, instance, request=request, include=include, request_options=request_options
+        )
         return _response.data
 
     def delete(
@@ -297,6 +311,110 @@ class ContextsClient:
         _response = self._raw_client.cascade(slug, instance, request=request, request_options=request_options)
         return _response.data
 
+    def solve_rule(
+        self,
+        slug: str,
+        instance: str,
+        rule_slug: str,
+        *,
+        request: SolveContextRuleRequest,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> SolveContextRuleResponse:
+        """
+        Execute one rule bound to this context. An optional object body is validated and persisted before evaluation. Returns HTTP 202 and registers pending work when that rule's own inputs are not yet available.
+
+        Parameters
+        ----------
+        slug : str
+            The unique slug for the context.
+
+        instance : str
+            The unique identifier for the context instance.
+
+        rule_slug : str
+            Slug of a rule bound to this context.
+
+        request : SolveContextRuleRequest
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        SolveContextRuleResponse
+            Rule executed successfully
+
+        Examples
+        --------
+        from rulebricks import Rulebricks
+
+        client = Rulebricks(
+            api_key="YOUR_API_KEY",
+        )
+        client.contexts.solve_rule(
+            slug="slug",
+            instance="instance",
+            rule_slug="ruleSlug",
+            request={"email": "john@example.com", "score": 85},
+        )
+        """
+        _response = self._raw_client.solve_rule(
+            slug, instance, rule_slug, request=request, request_options=request_options
+        )
+        return _response.data
+
+    def solve_flow(
+        self,
+        slug: str,
+        instance: str,
+        flow_slug: str,
+        *,
+        request: SolveContextFlowRequest,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> SolveContextFlowResponse:
+        """
+        Execute one flow bound to this context. An optional object body is validated and persisted before evaluation. Returns HTTP 202 and registers pending work when that flow's own inputs are not yet available.
+
+        Parameters
+        ----------
+        slug : str
+            The unique slug for the context.
+
+        instance : str
+            The unique identifier for the context instance.
+
+        flow_slug : str
+            Slug of a flow bound to this context.
+
+        request : SolveContextFlowRequest
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        SolveContextFlowResponse
+            Flow executed successfully
+
+        Examples
+        --------
+        from rulebricks import Rulebricks
+
+        client = Rulebricks(
+            api_key="YOUR_API_KEY",
+        )
+        client.contexts.solve_flow(
+            slug="slug",
+            instance="instance",
+            flow_slug="flowSlug",
+            request={"key": "value"},
+        )
+        """
+        _response = self._raw_client.solve_flow(
+            slug, instance, flow_slug, request=request, request_options=request_options
+        )
+        return _response.data
+
     def bulk_ingest(
         self,
         slug: str,
@@ -306,7 +424,7 @@ class ContextsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ContextBatchResponse:
         """
-        Submit an array of records to any context in one synchronous call. Records merge into their context instances (matched by the context's identity fact), bound rules and flows whose inputs became satisfied execute, and the response returns the resolved state of every touched instance. Retries are always safe: merges are idempotent and executions are deduplicated by input hash. Fact history is recorded for tracked facts exactly as on individual writes. Clients chunk large datasets across requests.
+        Synchronously merge records by identity, record tracked history, and execute ready bound rules/flows. Returns each touched instance's resolved state and execution summary. Successful runs are deduplicated by input hash; lost responses can cause repeated external effects. Each instance supports up to 64 MiB of combined stored state and execution metadata, measured as serialized database JSON. Contexts impose no separate request-wide size or record-count budget. Deployment transport limits, available resources, and execution deadlines still apply. Error responses identify committed and failed instances when known; a failed request does not imply rollback of earlier writes.
 
         Parameters
         ----------
@@ -316,7 +434,7 @@ class ContextsClient:
         request : typing.Sequence[DynamicRequestPayload]
 
         include : typing.Optional[str]
-            Comma-separated list of per-instance fields to include in results (instance_id is always present). Omit to include everything. Valid fields: positions, is_new, status, have, need, state, expires_at, executions, executed, triggered, reason. Useful for keeping response size proportional to outcomes rather than data volume, e.g. include=status,executed.
+            Select comma-separated fields; `instance_id` is always returned. Default: state and execution summaries. Opt-ins: `executions` (stored metadata), `execution_results` (`executed[].result`). Compact outcomes with flow IDs: `status,triggered,executed`. Unavailable fields are omitted. History: `/history`. Fields: positions, is_new, status, have, need, state, derived, expires_at, created_at, updated_at, executions, executed, triggered, reason, cascaded, relations, execution_results.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -367,6 +485,7 @@ class AsyncContextsClient:
         slug: str,
         instance: str,
         *,
+        include: typing.Optional[str] = None,
         include_relations: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ContextInstanceState:
@@ -381,8 +500,11 @@ class AsyncContextsClient:
         instance : str
             The unique identifier for the context instance.
 
+        include : typing.Optional[str]
+            Select comma-separated fields; `context` is always returned. Default: state and execution summaries. Opt-ins: `executions` (GET last-run metadata), `execution_results` (POST `cascaded[].result`). Unavailable fields are omitted; relations require `include_relations`. History: `/history`. Fields: positions, is_new, status, have, need, state, derived, expires_at, created_at, updated_at, executions, executed, triggered, reason, cascaded, relations, execution_results.
+
         include_relations : typing.Optional[str]
-            Comma-separated relationship names to include in the response under a 'relations' key (has_many relations return a list of related instance states; has_one/belongs_to return a single state or null). Use '*' for all relationships. Omitted by default - related instances are never fetched into the payload unrequested.
+            Include named relationships under `relations` (comma-separated; `*` for all). `has_many` returns a list; `has_one`/`belongs_to` return one state or null. Omitted by default.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -413,7 +535,7 @@ class AsyncContextsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.get(
-            slug, instance, include_relations=include_relations, request_options=request_options
+            slug, instance, include=include, include_relations=include_relations, request_options=request_options
         )
         return _response.data
 
@@ -423,10 +545,11 @@ class AsyncContextsClient:
         instance: str,
         *,
         request: SubmitContextDataRequest,
+        include: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SubmitContextDataResponse:
         """
-        Submit data to a context instance, creating it if it doesn't exist. May trigger bound rule/flow evaluations.
+        Submit data to a context instance, creating it if it doesn't exist. May trigger bound rule/flow evaluations. Each instance supports up to 64 MiB of combined stored state and execution metadata, measured as serialized database JSON. Deployment transport limits and execution deadlines also apply.
 
         Parameters
         ----------
@@ -437,6 +560,9 @@ class AsyncContextsClient:
             The unique identifier for the context instance.
 
         request : SubmitContextDataRequest
+
+        include : typing.Optional[str]
+            Select comma-separated fields; `context` is always returned. Default: state and execution summaries. Opt-ins: `executions` (GET last-run metadata), `execution_results` (POST `cascaded[].result`). Unavailable fields are omitted; relations require `include_relations`. History: `/history`. Fields: positions, is_new, status, have, need, state, derived, expires_at, created_at, updated_at, executions, executed, triggered, reason, cascaded, relations, execution_results.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -467,7 +593,9 @@ class AsyncContextsClient:
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.submit(slug, instance, request=request, request_options=request_options)
+        _response = await self._raw_client.submit(
+            slug, instance, request=request, include=include, request_options=request_options
+        )
         return _response.data
 
     async def delete(
@@ -672,6 +800,126 @@ class AsyncContextsClient:
         _response = await self._raw_client.cascade(slug, instance, request=request, request_options=request_options)
         return _response.data
 
+    async def solve_rule(
+        self,
+        slug: str,
+        instance: str,
+        rule_slug: str,
+        *,
+        request: SolveContextRuleRequest,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> SolveContextRuleResponse:
+        """
+        Execute one rule bound to this context. An optional object body is validated and persisted before evaluation. Returns HTTP 202 and registers pending work when that rule's own inputs are not yet available.
+
+        Parameters
+        ----------
+        slug : str
+            The unique slug for the context.
+
+        instance : str
+            The unique identifier for the context instance.
+
+        rule_slug : str
+            Slug of a rule bound to this context.
+
+        request : SolveContextRuleRequest
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        SolveContextRuleResponse
+            Rule executed successfully
+
+        Examples
+        --------
+        import asyncio
+
+        from rulebricks import AsyncRulebricks
+
+        client = AsyncRulebricks(
+            api_key="YOUR_API_KEY",
+        )
+
+
+        async def main() -> None:
+            await client.contexts.solve_rule(
+                slug="slug",
+                instance="instance",
+                rule_slug="ruleSlug",
+                request={"email": "john@example.com", "score": 85},
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.solve_rule(
+            slug, instance, rule_slug, request=request, request_options=request_options
+        )
+        return _response.data
+
+    async def solve_flow(
+        self,
+        slug: str,
+        instance: str,
+        flow_slug: str,
+        *,
+        request: SolveContextFlowRequest,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> SolveContextFlowResponse:
+        """
+        Execute one flow bound to this context. An optional object body is validated and persisted before evaluation. Returns HTTP 202 and registers pending work when that flow's own inputs are not yet available.
+
+        Parameters
+        ----------
+        slug : str
+            The unique slug for the context.
+
+        instance : str
+            The unique identifier for the context instance.
+
+        flow_slug : str
+            Slug of a flow bound to this context.
+
+        request : SolveContextFlowRequest
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        SolveContextFlowResponse
+            Flow executed successfully
+
+        Examples
+        --------
+        import asyncio
+
+        from rulebricks import AsyncRulebricks
+
+        client = AsyncRulebricks(
+            api_key="YOUR_API_KEY",
+        )
+
+
+        async def main() -> None:
+            await client.contexts.solve_flow(
+                slug="slug",
+                instance="instance",
+                flow_slug="flowSlug",
+                request={"key": "value"},
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.solve_flow(
+            slug, instance, flow_slug, request=request, request_options=request_options
+        )
+        return _response.data
+
     async def bulk_ingest(
         self,
         slug: str,
@@ -681,7 +929,7 @@ class AsyncContextsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ContextBatchResponse:
         """
-        Submit an array of records to any context in one synchronous call. Records merge into their context instances (matched by the context's identity fact), bound rules and flows whose inputs became satisfied execute, and the response returns the resolved state of every touched instance. Retries are always safe: merges are idempotent and executions are deduplicated by input hash. Fact history is recorded for tracked facts exactly as on individual writes. Clients chunk large datasets across requests.
+        Synchronously merge records by identity, record tracked history, and execute ready bound rules/flows. Returns each touched instance's resolved state and execution summary. Successful runs are deduplicated by input hash; lost responses can cause repeated external effects. Each instance supports up to 64 MiB of combined stored state and execution metadata, measured as serialized database JSON. Contexts impose no separate request-wide size or record-count budget. Deployment transport limits, available resources, and execution deadlines still apply. Error responses identify committed and failed instances when known; a failed request does not imply rollback of earlier writes.
 
         Parameters
         ----------
@@ -691,7 +939,7 @@ class AsyncContextsClient:
         request : typing.Sequence[DynamicRequestPayload]
 
         include : typing.Optional[str]
-            Comma-separated list of per-instance fields to include in results (instance_id is always present). Omit to include everything. Valid fields: positions, is_new, status, have, need, state, expires_at, executions, executed, triggered, reason. Useful for keeping response size proportional to outcomes rather than data volume, e.g. include=status,executed.
+            Select comma-separated fields; `instance_id` is always returned. Default: state and execution summaries. Opt-ins: `executions` (stored metadata), `execution_results` (`executed[].result`). Compact outcomes with flow IDs: `status,triggered,executed`. Unavailable fields are omitted. History: `/history`. Fields: positions, is_new, status, have, need, state, derived, expires_at, created_at, updated_at, executions, executed, triggered, reason, cascaded, relations, execution_results.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.

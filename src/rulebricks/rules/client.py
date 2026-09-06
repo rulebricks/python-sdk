@@ -6,9 +6,9 @@ from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
 from ..types.bulk_rule_response_item import BulkRuleResponseItem
 from ..types.dynamic_request_payload import DynamicRequestPayload
-from ..types.dynamic_response_payload import DynamicResponsePayload
 from ..types.parallel_solve_request import ParallelSolveRequest
 from ..types.parallel_solve_response import ParallelSolveResponse
+from ..types.rule_execution_result import RuleExecutionResult
 from .raw_client import AsyncRawRulesClient, RawRulesClient
 
 # this is used as the default value for optional parameters
@@ -37,7 +37,7 @@ class RulesClient:
         version: str = "latest",
         request: DynamicRequestPayload,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> DynamicResponsePayload:
+    ) -> RuleExecutionResult:
         """
         Executes a single rule identified by a unique slug. The request and response formats are dynamic, dependent on the rule configuration. Optionally target a specific published version (e.g. `3`) or a release environment (e.g. `production`) via the `version` path segment; `latest` (the default) executes the current published version.
 
@@ -56,8 +56,8 @@ class RulesClient:
 
         Returns
         -------
-        DynamicResponsePayload
-            Rule execution successful. The response structure depends on the rule configuration. A Collect Matches rule returns a `{ "results": [...] }` envelope; zero matches returns HTTP 200 with `{ "results": [] }`.
+        RuleExecutionResult
+            Rule execution completed. The response is either the rule-defined result or an `{ "error": "..." }` execution-failure payload, both with HTTP 200. A Collect Matches rule returns a `{ "results": [...] }` envelope; zero matches returns `{ "results": [] }`.
 
         Examples
         --------
@@ -102,7 +102,7 @@ class RulesClient:
         Returns
         -------
         typing.List[BulkRuleResponseItem]
-            Bulk rule execution successful. The response is an array of results, each dependent on the rule configuration. For a Collect Matches rule, each array item is a `{ "results": [...] }` envelope; an input with zero matches returns `{ "results": [] }` without failing the bulk request.
+            Bulk rule execution completed. The response contains exactly one item per input in input order. Each item is either the rule-defined result or an `{ "error": "..." }` execution-failure payload; execution failures are never represented as `null`. For a Collect Matches rule, each item is a `{ "results": [...] }` envelope and zero matches returns `{ "results": [] }`.
 
         Examples
         --------
@@ -185,7 +185,7 @@ class AsyncRulesClient:
         version: str = "latest",
         request: DynamicRequestPayload,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> DynamicResponsePayload:
+    ) -> RuleExecutionResult:
         """
         Executes a single rule identified by a unique slug. The request and response formats are dynamic, dependent on the rule configuration. Optionally target a specific published version (e.g. `3`) or a release environment (e.g. `production`) via the `version` path segment; `latest` (the default) executes the current published version.
 
@@ -204,8 +204,8 @@ class AsyncRulesClient:
 
         Returns
         -------
-        DynamicResponsePayload
-            Rule execution successful. The response structure depends on the rule configuration. A Collect Matches rule returns a `{ "results": [...] }` envelope; zero matches returns HTTP 200 with `{ "results": [] }`.
+        RuleExecutionResult
+            Rule execution completed. The response is either the rule-defined result or an `{ "error": "..." }` execution-failure payload, both with HTTP 200. A Collect Matches rule returns a `{ "results": [...] }` envelope; zero matches returns `{ "results": [] }`.
 
         Examples
         --------
@@ -260,7 +260,7 @@ class AsyncRulesClient:
         Returns
         -------
         typing.List[BulkRuleResponseItem]
-            Bulk rule execution successful. The response is an array of results, each dependent on the rule configuration. For a Collect Matches rule, each array item is a `{ "results": [...] }` envelope; an input with zero matches returns `{ "results": [] }` without failing the bulk request.
+            Bulk rule execution completed. The response contains exactly one item per input in input order. Each item is either the rule-defined result or an `{ "error": "..." }` execution-failure payload; execution failures are never represented as `null`. For a Collect Matches rule, each item is a `{ "results": [...] }` envelope and zero matches returns `{ "results": [] }`.
 
         Examples
         --------

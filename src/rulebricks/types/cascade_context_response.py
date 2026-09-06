@@ -6,6 +6,7 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel, update_forward_refs
+from .cascade_context_response_cascaded_item import CascadeContextResponseCascadedItem
 
 
 class CascadeContextResponse(UniversalBaseModel):
@@ -18,7 +19,7 @@ class CascadeContextResponse(UniversalBaseModel):
     Combined identifier in format 'contextSlug:instanceId'.
     """
 
-    cascaded: typing.Optional[typing.List["CascadeResult"]] = pydantic.Field(default=None)
+    cascaded: typing.Optional[typing.List[CascadeContextResponseCascadedItem]] = pydantic.Field(default=None)
     """
     Results from all cascaded evaluations.
     """
@@ -33,6 +34,4 @@ class CascadeContextResponse(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
-from .cascade_result import CascadeResult  # noqa: E402, I001
-
-update_forward_refs(CascadeContextResponse, CascadeResult=CascadeResult)
+update_forward_refs(CascadeContextResponse)

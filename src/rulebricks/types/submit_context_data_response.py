@@ -16,6 +16,16 @@ class SubmitContextDataResponse(UniversalBaseModel):
     Response after submitting data, including any auto-executed evaluations.
     """
 
+    execution_degraded: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Committed data has incomplete execution work; retained under narrow projections.
+    """
+
+    cascade_rejections: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = pydantic.Field(default=None)
+    """
+    Dependent work rejected or incomplete; retained under narrow projections.
+    """
+
     context: typing.Optional[str] = pydantic.Field(default=None)
     """
     Combined identifier in format 'contextSlug:instanceId'.
@@ -46,6 +56,11 @@ class SubmitContextDataResponse(UniversalBaseModel):
     Whether this submission created a new instance (true) or updated an existing one (false).
     """
 
+    triggered: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    True when this submission attempted a bound or pending evaluation. Skipped or unchanged inputs alone leave this false.
+    """
+
     expires_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
     """
     When the instance will expire based on context TTL.
@@ -53,7 +68,7 @@ class SubmitContextDataResponse(UniversalBaseModel):
 
     cascaded: typing.Optional[typing.List[SubmitContextDataResponseCascadedItem]] = pydantic.Field(default=None)
     """
-    Results from auto-executed rules/flows and pending evaluation cascades, plus summaries when a relationship change re-evaluated dependent contexts.
+    Execution summaries from auto-executed rules/flows and pending evaluations, plus summaries of dependent context cascades. Status, errors and flow execution IDs are retained; raw result payloads are present only when include contains execution_results.
     """
 
     if IS_PYDANTIC_V2:

@@ -18,6 +18,11 @@ class ContextBatchResponseResultsItemExecutedItem(UniversalBaseModel):
     """
 
     error: typing.Optional[str] = None
+    result: typing.Optional[typing.Any] = pydantic.Field(default=None)
+    """
+    Full execution result, present only when include contains execution_results. May be large.
+    """
+
     written_to_context: typing.Optional[typing.List[str]] = None
 
     if IS_PYDANTIC_V2:

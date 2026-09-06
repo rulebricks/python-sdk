@@ -11,12 +11,28 @@ class ContextCascadeSummary(UniversalBaseModel):
     Summary of one dependent context re-evaluated through a relationship.
     """
 
-    context: typing.Optional[str] = pydantic.Field(default=None)
+    relation_type: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Relationship type used to find dependent work.
+    """
+
+    foreign_key_field: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Foreign key used to find dependent identities.
+    """
+
+    failed_instance_ids: typing.Optional[typing.List[str]] = pydantic.Field(default=None)
+    """
+    Known failed dependent identities from a bounded page.
+    """
+
+    rejected: typing.Optional[int] = None
+    context: str = pydantic.Field()
     """
     The dependent context slug.
     """
 
-    relation: typing.Optional[str] = pydantic.Field(default=None)
+    relation: str = pydantic.Field()
     """
     The relationship that linked the contexts.
     """
@@ -30,11 +46,6 @@ class ContextCascadeSummary(UniversalBaseModel):
     evaluation_errors: typing.Optional[int] = None
     infrastructure_errors: typing.Optional[int] = None
     skipped: typing.Optional[int] = None
-    truncated: typing.Optional[bool] = pydantic.Field(default=None)
-    """
-    True when the affected instances exceeded the bounded cascade limit.
-    """
-
     execution_degraded: typing.Optional[str] = pydantic.Field(default=None)
     """
     Present when dependent data was committed but execution was unavailable.

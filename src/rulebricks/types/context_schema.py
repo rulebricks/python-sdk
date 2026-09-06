@@ -4,6 +4,7 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .context_derived_field import ContextDerivedField
 from .context_schema_field import ContextSchemaField
 
 
@@ -12,12 +13,12 @@ class ContextSchema(UniversalBaseModel):
     The schema definition for a context.
     """
 
-    base: typing.Optional[typing.List[ContextSchemaField]] = pydantic.Field(default=None)
+    base: typing.List[ContextSchemaField] = pydantic.Field()
     """
     User-defined base fields for the context.
     """
 
-    derived: typing.Optional[typing.List[ContextSchemaField]] = pydantic.Field(default=None)
+    derived: typing.Optional[typing.List[ContextDerivedField]] = pydantic.Field(default=None)
     """
     Expression-computed fields. Each entry supplies an `expression` evaluated from base facts, tracked history, and configured relationships.
     """

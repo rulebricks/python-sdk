@@ -3,5 +3,6 @@
 import typing
 
 ContextBatchResponseResultsItemExecutedItemStatus = typing.Union[
-    typing.Literal["success", "evaluation_error", "infrastructure_error", "skipped_already_run"], typing.Any
+    typing.Literal["success", "evaluation_error", "infrastructure_error", "skipped_already_run", "skipped_in_progress"],
+    typing.Any,
 ]

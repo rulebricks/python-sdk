@@ -7,13 +7,13 @@ import typing
 from ...core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ...core.request_options import RequestOptions
 from ...types.context_detail import ContextDetail
-from ...types.context_list_response import ContextListResponse
 from ...types.context_schema import ContextSchema
 from ...types.create_context_response import CreateContextResponse
 from ...types.delete_context_response import DeleteContextResponse
 from ...types.update_context_response import UpdateContextResponse
 from .raw_client import AsyncRawContextsClient, RawContextsClient
 from .types.create_context_request_on_schema_mismatch import CreateContextRequestOnSchemaMismatch
+from .types.list_contexts_response import ListContextsResponse
 from .types.update_context_request_on_schema_mismatch import UpdateContextRequestOnSchemaMismatch
 
 if typing.TYPE_CHECKING:
@@ -42,16 +42,24 @@ class ContextsClient:
     def list(
         self,
         *,
+        limit: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
         folder: typing.Optional[str] = None,
         user_group: typing.Optional[str] = None,
         name: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ContextListResponse:
+    ) -> ListContextsResponse:
         """
-        Retrieve all contexts for the authenticated user. Results are scoped to the API key holder's user groups. Optionally filter by folder name or ID, by user group name or ID when the API key has access to that group, or by name.
+        List contexts accessible to the API key. Filter by context name, folder name/ID, or an accessible user group's name/ID. Returns an array when pagination is omitted; optional limit/cursor pagination returns {data,cursor} in descending creation time and ID order.
 
         Parameters
         ----------
+        limit : typing.Optional[int]
+            Page size; enables the {data,cursor} response.
+
+        cursor : typing.Optional[str]
+            Opaque cursor returned by the previous page; requires limit.
+
         folder : typing.Optional[str]
             Filter results by folder name or folder ID.
 
@@ -66,7 +74,7 @@ class ContextsClient:
 
         Returns
         -------
-        ContextListResponse
+        ListContextsResponse
             Success
 
         Examples
@@ -79,7 +87,7 @@ class ContextsClient:
         client.assets.contexts.list()
         """
         _response = self._raw_client.list(
-            folder=folder, user_group=user_group, name=name, request_options=request_options
+            limit=limit, cursor=cursor, folder=folder, user_group=user_group, name=name, request_options=request_options
         )
         return _response.data
 
@@ -94,6 +102,9 @@ class ContextsClient:
         ttl_seconds: typing.Optional[int] = OMIT,
         history_limit: typing.Optional[int] = OMIT,
         on_schema_mismatch: typing.Optional[CreateContextRequestOnSchemaMismatch] = OMIT,
+        source_objects: typing.Optional[typing.Sequence[str]] = OMIT,
+        user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
+        folder: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateContextResponse:
         """
@@ -124,6 +135,15 @@ class ContextsClient:
 
         on_schema_mismatch : typing.Optional[CreateContextRequestOnSchemaMismatch]
             How to handle submitted fields that don't match the schema: `ignore` drops them, `reject` fails the request (or the batch item), `store` persists them alongside declared facts.
+
+        source_objects : typing.Optional[typing.Sequence[str]]
+            Workspace object IDs associated with this context schema.
+
+        user_groups : typing.Optional[typing.Sequence[str]]
+            User groups allowed to access the context.
+
+        folder : typing.Optional[str]
+            Context folder ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -171,6 +191,9 @@ class ContextsClient:
             ttl_seconds=ttl_seconds,
             history_limit=history_limit,
             on_schema_mismatch=on_schema_mismatch,
+            source_objects=source_objects,
+            user_groups=user_groups,
+            folder=folder,
             request_options=request_options,
         )
         return _response.data
@@ -218,6 +241,9 @@ class ContextsClient:
         ttl_seconds: typing.Optional[int] = OMIT,
         history_limit: typing.Optional[int] = OMIT,
         on_schema_mismatch: typing.Optional[UpdateContextRequestOnSchemaMismatch] = OMIT,
+        source_objects: typing.Optional[typing.Sequence[str]] = OMIT,
+        user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
+        folder: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateContextResponse:
         """
@@ -252,6 +278,15 @@ class ContextsClient:
         on_schema_mismatch : typing.Optional[UpdateContextRequestOnSchemaMismatch]
             How to handle submitted fields that don't match the schema: `ignore` drops them, `reject` fails the request (or the batch item), `store` persists them alongside declared facts.
 
+        source_objects : typing.Optional[typing.Sequence[str]]
+            Workspace object IDs associated with this context schema.
+
+        user_groups : typing.Optional[typing.Sequence[str]]
+            User groups allowed to access the context.
+
+        folder : typing.Optional[str]
+            Context folder ID.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -283,6 +318,9 @@ class ContextsClient:
             ttl_seconds=ttl_seconds,
             history_limit=history_limit,
             on_schema_mismatch=on_schema_mismatch,
+            source_objects=source_objects,
+            user_groups=user_groups,
+            folder=folder,
             request_options=request_options,
         )
         return _response.data
@@ -347,16 +385,24 @@ class AsyncContextsClient:
     async def list(
         self,
         *,
+        limit: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
         folder: typing.Optional[str] = None,
         user_group: typing.Optional[str] = None,
         name: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ContextListResponse:
+    ) -> ListContextsResponse:
         """
-        Retrieve all contexts for the authenticated user. Results are scoped to the API key holder's user groups. Optionally filter by folder name or ID, by user group name or ID when the API key has access to that group, or by name.
+        List contexts accessible to the API key. Filter by context name, folder name/ID, or an accessible user group's name/ID. Returns an array when pagination is omitted; optional limit/cursor pagination returns {data,cursor} in descending creation time and ID order.
 
         Parameters
         ----------
+        limit : typing.Optional[int]
+            Page size; enables the {data,cursor} response.
+
+        cursor : typing.Optional[str]
+            Opaque cursor returned by the previous page; requires limit.
+
         folder : typing.Optional[str]
             Filter results by folder name or folder ID.
 
@@ -371,7 +417,7 @@ class AsyncContextsClient:
 
         Returns
         -------
-        ContextListResponse
+        ListContextsResponse
             Success
 
         Examples
@@ -392,7 +438,7 @@ class AsyncContextsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.list(
-            folder=folder, user_group=user_group, name=name, request_options=request_options
+            limit=limit, cursor=cursor, folder=folder, user_group=user_group, name=name, request_options=request_options
         )
         return _response.data
 
@@ -407,6 +453,9 @@ class AsyncContextsClient:
         ttl_seconds: typing.Optional[int] = OMIT,
         history_limit: typing.Optional[int] = OMIT,
         on_schema_mismatch: typing.Optional[CreateContextRequestOnSchemaMismatch] = OMIT,
+        source_objects: typing.Optional[typing.Sequence[str]] = OMIT,
+        user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
+        folder: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateContextResponse:
         """
@@ -437,6 +486,15 @@ class AsyncContextsClient:
 
         on_schema_mismatch : typing.Optional[CreateContextRequestOnSchemaMismatch]
             How to handle submitted fields that don't match the schema: `ignore` drops them, `reject` fails the request (or the batch item), `store` persists them alongside declared facts.
+
+        source_objects : typing.Optional[typing.Sequence[str]]
+            Workspace object IDs associated with this context schema.
+
+        user_groups : typing.Optional[typing.Sequence[str]]
+            User groups allowed to access the context.
+
+        folder : typing.Optional[str]
+            Context folder ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -492,6 +550,9 @@ class AsyncContextsClient:
             ttl_seconds=ttl_seconds,
             history_limit=history_limit,
             on_schema_mismatch=on_schema_mismatch,
+            source_objects=source_objects,
+            user_groups=user_groups,
+            folder=folder,
             request_options=request_options,
         )
         return _response.data
@@ -547,6 +608,9 @@ class AsyncContextsClient:
         ttl_seconds: typing.Optional[int] = OMIT,
         history_limit: typing.Optional[int] = OMIT,
         on_schema_mismatch: typing.Optional[UpdateContextRequestOnSchemaMismatch] = OMIT,
+        source_objects: typing.Optional[typing.Sequence[str]] = OMIT,
+        user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
+        folder: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateContextResponse:
         """
@@ -580,6 +644,15 @@ class AsyncContextsClient:
 
         on_schema_mismatch : typing.Optional[UpdateContextRequestOnSchemaMismatch]
             How to handle submitted fields that don't match the schema: `ignore` drops them, `reject` fails the request (or the batch item), `store` persists them alongside declared facts.
+
+        source_objects : typing.Optional[typing.Sequence[str]]
+            Workspace object IDs associated with this context schema.
+
+        user_groups : typing.Optional[typing.Sequence[str]]
+            User groups allowed to access the context.
+
+        folder : typing.Optional[str]
+            Context folder ID.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -620,6 +693,9 @@ class AsyncContextsClient:
             ttl_seconds=ttl_seconds,
             history_limit=history_limit,
             on_schema_mismatch=on_schema_mismatch,
+            source_objects=source_objects,
+            user_groups=user_groups,
+            folder=folder,
             request_options=request_options,
         )
         return _response.data
