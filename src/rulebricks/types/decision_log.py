@@ -48,7 +48,7 @@ class DecisionLog(UniversalBaseModel):
 
     decision: typing.Optional[typing.Dict[str, typing.Any]] = pydantic.Field(default=None)
     """
-    Decision details including matched conditions, rows, and evaluation metadata. API-owned metadata keys are normalized to snake_case where known, including rule, flow, context, item, and correlation fields such as `rule_id`, `flow_execution_id`, `root_flow_execution_id`, `parallel_execution_id`, `context_instance_id`, `item_indexes`, and `item_execution_ids` (bulk flow runs' per-item execution ids, aligned 1:1 with the request array). Rule decisions also expose the bounded execution-time vocabulary snapshot under `referenced_values`; `referenced_values_truncated` indicates that one or more payloads or entries were omitted. Executions backed by a frozen published vocabulary include its asset/version pointer under `value_world`. User-defined request/response schema keys are preserved.
+    Decision details including matched conditions, rows, and evaluation metadata. API-owned metadata keys are normalized to snake_case where known, including rule, flow, context, item, and correlation fields such as `rule_id`, `flow_execution_id`, `root_flow_execution_id`, `parallel_execution_id`, `context_instance_id`, `item_indexes`, `item_execution_ids` (bulk flow runs' per-item execution ids), `rule_occurrence_id`, and aligned `rule_occurrence_ids`. Rule decisions expose small execution-time Vocabulary snapshots under `referenced_values`. Larger snapshots are retained completely through `value_world`: either an immutable published asset/version or paged execution storage. `referenced_values_truncated` identifies incomplete legacy captures, and `vocabulary_snapshot_fingerprint` identifies the complete selected snapshot. User-defined request/response schema keys are preserved.
     """
 
     trace_id: typing.Optional[str] = pydantic.Field(default=None)
@@ -58,7 +58,7 @@ class DecisionLog(UniversalBaseModel):
 
     path_trace: typing.Optional[DecisionLogPathTrace] = pydantic.Field(default=None)
     """
-    Decompressed execution path trace for flow records: the executed steps with their inputs and outputs. An object for single flow runs, or a null-aligned array (1:1 with the request array) for bulk runs. Only present when `include_traces=true`; null for non-flow records, runs without a stored trace, and traces dropped by the size cap (see the decision's `path_trace_omitted`).
+    Execution path trace for flow records: the executed steps in order. Step inputs and outputs are referenced, not inlined: `inputRef`/`outputRef` (and the other `*Ref` fields) are JSON Pointers such as `#/snapshotValues/v3` into the trace's `snapshotValues` table, so a value shared by many steps appears once. Entries in `snapshotValues` can themselves contain `{ "$ref": "#/snapshotValues/..." }` pointers to shared sub-values. An object of the form `{ "$literal": ... }` stands for its contents verbatim. Traces recorded before this format carry inline `input` and `output` values instead. Rule steps may include `rule.occurrenceId`, which corresponds to `decision.rule_occurrence_id` or an entry in `decision.rule_occurrence_ids`. An object for single flow runs, or a null-aligned array (1:1 with the request array) for bulk runs. Only present when `include_traces=true` and the trace fits the bounded list-response budget; larger traces are available from the execution-trace download path.
     """
 
     matched_items: typing.Optional[typing.List[int]] = pydantic.Field(default=None)

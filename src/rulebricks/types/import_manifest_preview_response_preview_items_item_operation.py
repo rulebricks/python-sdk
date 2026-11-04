@@ -3,5 +3,5 @@
 import typing
 
 ImportManifestPreviewResponsePreviewItemsItemOperation = typing.Union[
-    typing.Literal["create", "replace", "reuse", "omit", "reject", "blocked"], typing.Any
+    typing.Literal["create", "replace", "omit", "reject"], typing.Any
 ]

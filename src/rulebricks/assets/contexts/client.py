@@ -61,7 +61,7 @@ class ContextsClient:
             Opaque cursor returned by the previous page; requires limit.
 
         folder : typing.Optional[str]
-            Filter results by folder name or folder ID.
+            Filter results by folder name or folder ID. Results include assets in the selected folder and all nested subfolders.
 
         user_group : typing.Optional[str]
             Filter results by user group name or ID. The value is validated against workspace groups. Admin/unrestricted API keys can request any group-specific view; restricted API keys may only filter to one of their assigned groups and receive a 403 when filtering outside those groups.
@@ -404,7 +404,7 @@ class AsyncContextsClient:
             Opaque cursor returned by the previous page; requires limit.
 
         folder : typing.Optional[str]
-            Filter results by folder name or folder ID.
+            Filter results by folder name or folder ID. Results include assets in the selected folder and all nested subfolders.
 
         user_group : typing.Optional[str]
             Filter results by user group name or ID. The value is validated against workspace groups. Admin/unrestricted API keys can request any group-specific view; restricted API keys may only filter to one of their assigned groups and receive a 403 when filtering outside those groups.

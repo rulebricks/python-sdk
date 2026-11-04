@@ -19,6 +19,7 @@ from ..types.delete_value_response import DeleteValueResponse
 from ..types.error import Error
 from ..types.sync_values_response import SyncValuesResponse
 from .types.list_values_response import ListValuesResponse
+from .types.update_metadata_values_response import UpdateMetadataValuesResponse
 from .types.update_values_response import UpdateValuesResponse
 from pydantic import ValidationError
 
@@ -163,7 +164,7 @@ class RawValuesClient:
         *,
         values: typing.Dict[str, typing.Any],
         user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
-        metadata_by_name: typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateValuesResponse]:
         """
@@ -177,8 +178,8 @@ class RawValuesClient:
         user_groups : typing.Optional[typing.Sequence[str]]
             Optional array of user group names or IDs. If omitted and user belongs to user groups, values will be assigned to all user's user groups. Required if values should be restricted to specific user groups.
 
-        metadata_by_name : typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]
-            Optional metadata keyed by vocabulary value name. This is the canonical snake_case field; legacy clients may still send `metadataByName`. System-owned keys (managedBy, source, lockedReason, previousTokens, and archive/tombstone fields) are stripped from user payloads - managed provenance and archive state cannot be forged.
+        metadata : typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]
+            Optional metadata keyed by vocabulary value name, written together with values. Empty or omitted metadata preserves existing metadata. Use PUT /values?id=... for metadata-only replacement or clearing. Legacy metadata_by_name and metadataByName aliases remain accepted; metadata takes precedence when supplied. System-owned keys (managedBy, source, lockedReason, previousTokens, and archive/tombstone fields) are stripped from user payloads - managed provenance and archive state cannot be forged.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -194,7 +195,7 @@ class RawValuesClient:
             json={
                 "values": values,
                 "user_groups": user_groups,
-                "metadata_by_name": metadata_by_name,
+                "metadata": metadata,
             },
             headers={
                 "content-type": "application/json",
@@ -225,6 +226,126 @@ class RawValuesClient:
                 )
             if _response.status_code == 403:
                 raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        Error,
+                        parse_obj_as(
+                            type_=Error,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        except ValidationError as e:
+            raise ParsingError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.json(), cause=e
+            )
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def update_metadata(
+        self,
+        *,
+        id: str,
+        metadata: typing.Dict[str, typing.Any],
+        previous_metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[UpdateMetadataValuesResponse]:
+        """
+        Create, replace, or clear custom metadata without resending the value payload. The metadata object replaces all custom fields: omit a field to delete it, or send {} to clear all custom metadata. System-owned lifecycle fields are preserved and cannot be supplied. Requires edit-values permission. GET /values returns metadata alongside each value.
+
+        Parameters
+        ----------
+        id : str
+            Vocabulary value ID
+
+        metadata : typing.Dict[str, typing.Any]
+            Complete replacement custom metadata. Empty object clears custom fields.
+
+        previous_metadata : typing.Optional[typing.Dict[str, typing.Any]]
+            Optional previous custom metadata (excluding system-owned fields). If it no longer matches, returns 409 without writing.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[UpdateMetadataValuesResponse]
+            Metadata saved
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "values",
+            method="PUT",
+            params={
+                "id": id,
+            },
+            json={
+                "metadata": metadata,
+                "previous_metadata": previous_metadata,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    UpdateMetadataValuesResponse,
+                    parse_obj_as(
+                        type_=UpdateMetadataValuesResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        Error,
+                        parse_obj_as(
+                            type_=Error,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         Error,
@@ -376,11 +497,11 @@ class RawValuesClient:
         permanently_delete: typing.Optional[bool] = OMIT,
         dry_run: typing.Optional[bool] = OMIT,
         user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
-        metadata_by_name: typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[SyncValuesResponse]:
         """
-        Declaratively makes a collection exactly equal to the payload. Values in the payload are upserted (Existing values keep their IDs), and values under the collection that are absent from the payload are archived by default. The `sync` endpoint supports uploading a particularly large amount of values (100k+) in chunks, using the `sync_id` parameter to track the run.
+        Maintains a collection from a desired set of values. Existing values keep their IDs and omitted members are archived on completion. Large collections are uploaded in sequential chunks with one sync_id bound to one collection. Chunks commit independently; finalize only after all chunks succeed. Run one pipeline at a time for overlapping collections, since other staged runs protect their declared names from removal.
 
         Parameters
         ----------
@@ -388,25 +509,25 @@ class RawValuesClient:
             Collection path to sync (e.g. 'Medical Codes'). Only values under this path are affected.
 
         values : typing.Optional[typing.Dict[str, typing.Any]]
-            Desired members of the collection, keyed relative to the collection path ('A123' becomes 'Medical Codes.A123'). Nested objects flatten with dot notation, and payloads may use ValueReference markers. An empty object empties the collection. May be omitted on a pure finalize call (sync_id + complete).
+            Desired members keyed relative to the collection ('A123' becomes 'Medical Codes.A123'). Nested objects flatten with dot notation. $ref markers use full workspace names and may target values in the same request or already uploaded chunks; upload dependencies before later chunks that reference them. For a single-request sync, an empty object empties the collection. In a chunked run, an empty chunk adds no names. May be omitted when finalizing an existing run.
 
         sync_id : typing.Optional[str]
-            Identifier for a chunked run. Repeat the call with the same sync_id for each chunk of the desired state; nothing is removed until a call with complete: true. Abandoned runs are purged after 24 hours without removing anything.
+            Nonempty run identifier, scoped to the API key holder and bound to one collection. Send chunks sequentially with the same sync_id; removals start only on complete: true. Use a fresh ID for each new snapshot. Abandoned staging and completed results are eligible for lazy cleanup after seven days; do not depend on indefinite replay retention.
 
         complete : typing.Optional[bool]
             Marks the run as complete, triggering the removal sweep. Implicitly true when sync_id is omitted (single-request syncs), false otherwise.
 
         permanently_delete : typing.Optional[bool]
-            Hard-delete removed values instead of archiving them. Removals still referenced by a rule, flow, or surviving value are archived instead and reported in 'blocked'. Self-hosted deployments retain tombstones regardless.
+            Mark omitted values as deleted, including values archived by earlier syncs. Removed values remain as tombstones so existing ID references can still resolve; this does not physically purge data. Requires the delete-values entitlement.
 
         dry_run : typing.Optional[bool]
-            Compute and return the full diff without writing anything. Only supported for single-request syncs (omit sync_id).
+            Preview created, updated, unchanged, archived and deleted counts without changing values. Includes metadata, group assignments and archived-value revival, and uses the same type-change guards as writes. Only supported for single-request syncs (omit sync_id).
 
         user_groups : typing.Optional[typing.Sequence[str]]
             Optional array of user group names to assign to written values, matching POST /values.
 
-        metadata_by_name : typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]
-            Optional metadata keyed by FULL value name (including the collection prefix).
+        metadata : typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]
+            Optional custom metadata keyed by FULL value name, including the collection prefix. Nonempty objects replace custom metadata; empty or omitted metadata preserves existing metadata, matching POST /values. Use PUT /values?id=... for metadata-only replacement or clearing. Legacy metadata_by_name and metadataByName aliases remain accepted; metadata takes precedence when supplied.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -427,7 +548,7 @@ class RawValuesClient:
                 "permanently_delete": permanently_delete,
                 "dry_run": dry_run,
                 "user_groups": user_groups,
-                "metadata_by_name": metadata_by_name,
+                "metadata": metadata,
             },
             headers={
                 "content-type": "application/json",
@@ -647,7 +768,7 @@ class AsyncRawValuesClient:
         *,
         values: typing.Dict[str, typing.Any],
         user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
-        metadata_by_name: typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateValuesResponse]:
         """
@@ -661,8 +782,8 @@ class AsyncRawValuesClient:
         user_groups : typing.Optional[typing.Sequence[str]]
             Optional array of user group names or IDs. If omitted and user belongs to user groups, values will be assigned to all user's user groups. Required if values should be restricted to specific user groups.
 
-        metadata_by_name : typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]
-            Optional metadata keyed by vocabulary value name. This is the canonical snake_case field; legacy clients may still send `metadataByName`. System-owned keys (managedBy, source, lockedReason, previousTokens, and archive/tombstone fields) are stripped from user payloads - managed provenance and archive state cannot be forged.
+        metadata : typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]
+            Optional metadata keyed by vocabulary value name, written together with values. Empty or omitted metadata preserves existing metadata. Use PUT /values?id=... for metadata-only replacement or clearing. Legacy metadata_by_name and metadataByName aliases remain accepted; metadata takes precedence when supplied. System-owned keys (managedBy, source, lockedReason, previousTokens, and archive/tombstone fields) are stripped from user payloads - managed provenance and archive state cannot be forged.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -678,7 +799,7 @@ class AsyncRawValuesClient:
             json={
                 "values": values,
                 "user_groups": user_groups,
-                "metadata_by_name": metadata_by_name,
+                "metadata": metadata,
             },
             headers={
                 "content-type": "application/json",
@@ -709,6 +830,126 @@ class AsyncRawValuesClient:
                 )
             if _response.status_code == 403:
                 raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        Error,
+                        parse_obj_as(
+                            type_=Error,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        except ValidationError as e:
+            raise ParsingError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.json(), cause=e
+            )
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def update_metadata(
+        self,
+        *,
+        id: str,
+        metadata: typing.Dict[str, typing.Any],
+        previous_metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[UpdateMetadataValuesResponse]:
+        """
+        Create, replace, or clear custom metadata without resending the value payload. The metadata object replaces all custom fields: omit a field to delete it, or send {} to clear all custom metadata. System-owned lifecycle fields are preserved and cannot be supplied. Requires edit-values permission. GET /values returns metadata alongside each value.
+
+        Parameters
+        ----------
+        id : str
+            Vocabulary value ID
+
+        metadata : typing.Dict[str, typing.Any]
+            Complete replacement custom metadata. Empty object clears custom fields.
+
+        previous_metadata : typing.Optional[typing.Dict[str, typing.Any]]
+            Optional previous custom metadata (excluding system-owned fields). If it no longer matches, returns 409 without writing.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[UpdateMetadataValuesResponse]
+            Metadata saved
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "values",
+            method="PUT",
+            params={
+                "id": id,
+            },
+            json={
+                "metadata": metadata,
+                "previous_metadata": previous_metadata,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    UpdateMetadataValuesResponse,
+                    parse_obj_as(
+                        type_=UpdateMetadataValuesResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        Error,
+                        parse_obj_as(
+                            type_=Error,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         Error,
@@ -860,11 +1101,11 @@ class AsyncRawValuesClient:
         permanently_delete: typing.Optional[bool] = OMIT,
         dry_run: typing.Optional[bool] = OMIT,
         user_groups: typing.Optional[typing.Sequence[str]] = OMIT,
-        metadata_by_name: typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[SyncValuesResponse]:
         """
-        Declaratively makes a collection exactly equal to the payload. Values in the payload are upserted (Existing values keep their IDs), and values under the collection that are absent from the payload are archived by default. The `sync` endpoint supports uploading a particularly large amount of values (100k+) in chunks, using the `sync_id` parameter to track the run.
+        Maintains a collection from a desired set of values. Existing values keep their IDs and omitted members are archived on completion. Large collections are uploaded in sequential chunks with one sync_id bound to one collection. Chunks commit independently; finalize only after all chunks succeed. Run one pipeline at a time for overlapping collections, since other staged runs protect their declared names from removal.
 
         Parameters
         ----------
@@ -872,25 +1113,25 @@ class AsyncRawValuesClient:
             Collection path to sync (e.g. 'Medical Codes'). Only values under this path are affected.
 
         values : typing.Optional[typing.Dict[str, typing.Any]]
-            Desired members of the collection, keyed relative to the collection path ('A123' becomes 'Medical Codes.A123'). Nested objects flatten with dot notation, and payloads may use ValueReference markers. An empty object empties the collection. May be omitted on a pure finalize call (sync_id + complete).
+            Desired members keyed relative to the collection ('A123' becomes 'Medical Codes.A123'). Nested objects flatten with dot notation. $ref markers use full workspace names and may target values in the same request or already uploaded chunks; upload dependencies before later chunks that reference them. For a single-request sync, an empty object empties the collection. In a chunked run, an empty chunk adds no names. May be omitted when finalizing an existing run.
 
         sync_id : typing.Optional[str]
-            Identifier for a chunked run. Repeat the call with the same sync_id for each chunk of the desired state; nothing is removed until a call with complete: true. Abandoned runs are purged after 24 hours without removing anything.
+            Nonempty run identifier, scoped to the API key holder and bound to one collection. Send chunks sequentially with the same sync_id; removals start only on complete: true. Use a fresh ID for each new snapshot. Abandoned staging and completed results are eligible for lazy cleanup after seven days; do not depend on indefinite replay retention.
 
         complete : typing.Optional[bool]
             Marks the run as complete, triggering the removal sweep. Implicitly true when sync_id is omitted (single-request syncs), false otherwise.
 
         permanently_delete : typing.Optional[bool]
-            Hard-delete removed values instead of archiving them. Removals still referenced by a rule, flow, or surviving value are archived instead and reported in 'blocked'. Self-hosted deployments retain tombstones regardless.
+            Mark omitted values as deleted, including values archived by earlier syncs. Removed values remain as tombstones so existing ID references can still resolve; this does not physically purge data. Requires the delete-values entitlement.
 
         dry_run : typing.Optional[bool]
-            Compute and return the full diff without writing anything. Only supported for single-request syncs (omit sync_id).
+            Preview created, updated, unchanged, archived and deleted counts without changing values. Includes metadata, group assignments and archived-value revival, and uses the same type-change guards as writes. Only supported for single-request syncs (omit sync_id).
 
         user_groups : typing.Optional[typing.Sequence[str]]
             Optional array of user group names to assign to written values, matching POST /values.
 
-        metadata_by_name : typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]
-            Optional metadata keyed by FULL value name (including the collection prefix).
+        metadata : typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]
+            Optional custom metadata keyed by FULL value name, including the collection prefix. Nonempty objects replace custom metadata; empty or omitted metadata preserves existing metadata, matching POST /values. Use PUT /values?id=... for metadata-only replacement or clearing. Legacy metadata_by_name and metadataByName aliases remain accepted; metadata takes precedence when supplied.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -911,7 +1152,7 @@ class AsyncRawValuesClient:
                 "permanently_delete": permanently_delete,
                 "dry_run": dry_run,
                 "user_groups": user_groups,
-                "metadata_by_name": metadata_by_name,
+                "metadata": metadata,
             },
             headers={
                 "content-type": "application/json",

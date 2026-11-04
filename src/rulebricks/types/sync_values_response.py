@@ -4,7 +4,6 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
-from .sync_values_response_blocked_item import SyncValuesResponseBlockedItem
 from .sync_values_response_errors_item import SyncValuesResponseErrorsItem
 
 
@@ -21,7 +20,7 @@ class SyncValuesResponse(UniversalBaseModel):
 
     already_completed: typing.Optional[bool] = pydantic.Field(default=None)
     """
-    Present (true) when a finalize call was retried after the run already completed; the body replays the recorded result and no second sweep ran.
+    Present (true) when complete: true retries a completed run, with or without the final chunk body. The recorded response is replayed and no second sweep runs; use a fresh sync_id for a different snapshot.
     """
 
     dry_run: typing.Optional[bool] = None
@@ -52,17 +51,12 @@ class SyncValuesResponse(UniversalBaseModel):
 
     archived: typing.Optional[int] = pydantic.Field(default=None)
     """
-    Values under the collection that were archived because the desired state no longer contains them (includes blocked hard-deletes).
+    Values archived by this call because the desired state no longer contains them.
     """
 
     deleted: typing.Optional[int] = pydantic.Field(default=None)
     """
-    Values permanently deleted (permanently_delete: true only).
-    """
-
-    blocked: typing.Optional[typing.List[SyncValuesResponseBlockedItem]] = pydantic.Field(default=None)
-    """
-    Hard-deletes that were archived instead because the value is still referenced. Capped at 200 entries.
+    Values marked deleted by this call (permanently_delete: true only). Stored tombstones preserve existing ID references.
     """
 
     errors: typing.Optional[typing.List[SyncValuesResponseErrorsItem]] = pydantic.Field(default=None)

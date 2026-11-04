@@ -13,21 +13,6 @@ class ValueLimits(UniversalBaseModel):
     System limits for vocabulary values
     """
 
-    max_keys: typing_extensions.Annotated[
-        typing.Optional[int],
-        FieldMetadata(alias="MAX_KEYS"),
-        pydantic.Field(
-            alias="MAX_KEYS",
-            description="Maximum number of vocabulary values per workspace (a guardrail against runaway imports; the system is designed to operate at this scale)",
-        ),
-    ] = None
-    max_value_length: typing_extensions.Annotated[
-        typing.Optional[int],
-        FieldMetadata(alias="MAX_VALUE_LENGTH"),
-        pydantic.Field(
-            alias="MAX_VALUE_LENGTH", description="Maximum serialized length of a single value payload in characters"
-        ),
-    ] = None
     max_key_length: typing_extensions.Annotated[
         typing.Optional[int],
         FieldMetadata(alias="MAX_KEY_LENGTH"),

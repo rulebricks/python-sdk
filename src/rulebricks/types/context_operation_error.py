@@ -3,29 +3,17 @@
 import typing
 
 import pydantic
-from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ..core.pydantic_utilities import IS_PYDANTIC_V2
+from .execution_recovery_error import ExecutionRecoveryError
 
 
-class ContextOperationError(UniversalBaseModel):
-    """
-    A Context operation failed. Earlier chunks can already be committed. Omitted committed IDs do not prove that no write occurred when the outcome is uncertain.
-    """
-
-    error: str
-    committed_count: typing.Optional[int] = pydantic.Field(default=None)
-    """
-    Number of distinct instances confirmed committed before failure, when known.
-    """
-
-    committed_instance_ids: typing.Optional[typing.List[str]] = pydantic.Field(default=None)
-    """
-    Identities confirmed committed before failure, when known.
-    """
-
+class ContextOperationError(ExecutionRecoveryError):
     failed_instance_ids: typing.Optional[typing.List[str]] = pydantic.Field(default=None)
     """
-    Identities with a known failed write, when available.
+    Bounded identities with a known failed write, when available.
     """
+
+    failed_instance_ids_truncated: typing.Optional[bool] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

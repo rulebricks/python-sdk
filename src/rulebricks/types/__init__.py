@@ -61,6 +61,8 @@ if typing.TYPE_CHECKING:
     from .context_schema_field import ContextSchemaField
     from .context_schema_field_type import ContextSchemaFieldType
     from .context_waiting_on import ContextWaitingOn
+    from .context_write_receipt import ContextWriteReceipt
+    from .context_write_receipt_operation import ContextWriteReceiptOperation
     from .create_context_response import CreateContextResponse
     from .create_context_response_on_schema_mismatch import CreateContextResponseOnSchemaMismatch
     from .create_relationship_response import CreateRelationshipResponse
@@ -88,6 +90,9 @@ if typing.TYPE_CHECKING:
     from .dynamic_value_value import DynamicValueValue
     from .error import Error
     from .execution_error_result import ExecutionErrorResult
+    from .execution_partial_progress import ExecutionPartialProgress
+    from .execution_partial_progress_items_item import ExecutionPartialProgressItemsItem
+    from .execution_recovery_error import ExecutionRecoveryError
     from .export_manifest_preview_response import ExportManifestPreviewResponse
     from .export_manifest_preview_response_preview import ExportManifestPreviewResponsePreview
     from .export_manifest_preview_response_preview_counts import ExportManifestPreviewResponsePreviewCounts
@@ -104,6 +109,11 @@ if typing.TYPE_CHECKING:
     from .export_manifest_preview_response_preview_items_values_item import (
         ExportManifestPreviewResponsePreviewItemsValuesItem,
     )
+    from .export_manifest_request import ExportManifestRequest
+    from .export_manifest_request_format import ExportManifestRequestFormat
+    from .export_manifest_request_root_type import ExportManifestRequestRootType
+    from .export_manifest_request_root_version import ExportManifestRequestRootVersion
+    from .export_manifest_request_root_version_zero import ExportManifestRequestRootVersionZero
     from .export_manifest_response import ExportManifestResponse
     from .export_manifest_response_manifest import ExportManifestResponseManifest
     from .flow_base import FlowBase
@@ -133,6 +143,7 @@ if typing.TYPE_CHECKING:
     from .import_manifest_request import ImportManifestRequest
     from .import_manifest_request_conflict_strategy import ImportManifestRequestConflictStrategy
     from .import_manifest_request_manifest import ImportManifestRequestManifest
+    from .import_manifest_request_manifest_upload import ImportManifestRequestManifestUpload
     from .import_manifest_response import ImportManifestResponse
     from .import_manifest_response_created_item import ImportManifestResponseCreatedItem
     from .import_manifest_response_errors_item import ImportManifestResponseErrorsItem
@@ -159,23 +170,29 @@ if typing.TYPE_CHECKING:
     from .rule_import_condition_row import RuleImportConditionRow
     from .rule_import_payload import RuleImportPayload
     from .rule_import_request_cell import RuleImportRequestCell
+    from .rule_import_response import RuleImportResponse
     from .rule_import_response_cell import RuleImportResponseCell
     from .rule_import_row_settings import RuleImportRowSettings
     from .rule_import_schema_field import RuleImportSchemaField
     from .rule_import_schema_field_type import RuleImportSchemaFieldType
     from .rule_list_response import RuleListResponse
+    from .rule_reference_conversion_summary import RuleReferenceConversionSummary
     from .rule_usage import RuleUsage
     from .rulebricks_flow_connection import RulebricksFlowConnection
     from .rulebricks_flow_node import RulebricksFlowNode
     from .rulebricks_flow_node_aggregations_value import RulebricksFlowNodeAggregationsValue
+    from .rulebricks_flow_node_code_pane_mode import RulebricksFlowNodeCodePaneMode
     from .rulebricks_flow_node_condition import RulebricksFlowNodeCondition
+    from .rulebricks_flow_node_credential_settings import RulebricksFlowNodeCredentialSettings
     from .rulebricks_flow_node_labels_item import RulebricksFlowNodeLabelsItem
     from .rulebricks_flow_node_labels_item_type import RulebricksFlowNodeLabelsItemType
     from .rulebricks_flow_node_mode import RulebricksFlowNodeMode
     from .rulebricks_flow_node_operation import RulebricksFlowNodeOperation
+    from .rulebricks_flow_node_output_fields_item import RulebricksFlowNodeOutputFieldsItem
+    from .rulebricks_flow_node_output_presentation import RulebricksFlowNodeOutputPresentation
     from .rulebricks_flow_node_outputs_item import RulebricksFlowNodeOutputsItem
     from .rulebricks_flow_node_outputs_item_type import RulebricksFlowNodeOutputsItemType
-    from .rulebricks_flow_node_secrets_item import RulebricksFlowNodeSecretsItem
+    from .rulebricks_flow_node_provider import RulebricksFlowNodeProvider
     from .rulebricks_flow_node_table_item import RulebricksFlowNodeTableItem
     from .rulebricks_flow_node_type import RulebricksFlowNodeType
     from .rulebricks_flow_output_field import RulebricksFlowOutputField
@@ -203,8 +220,6 @@ if typing.TYPE_CHECKING:
     from .submit_context_data_response_status import SubmitContextDataResponseStatus
     from .success_message import SuccessMessage
     from .sync_values_response import SyncValuesResponse
-    from .sync_values_response_blocked_item import SyncValuesResponseBlockedItem
-    from .sync_values_response_blocked_item_action import SyncValuesResponseBlockedItemAction
     from .sync_values_response_errors_item import SyncValuesResponseErrorsItem
     from .test import Test
     from .test_list_response import TestListResponse
@@ -286,6 +301,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ContextSchemaField": ".context_schema_field",
     "ContextSchemaFieldType": ".context_schema_field_type",
     "ContextWaitingOn": ".context_waiting_on",
+    "ContextWriteReceipt": ".context_write_receipt",
+    "ContextWriteReceiptOperation": ".context_write_receipt_operation",
     "CreateContextResponse": ".create_context_response",
     "CreateContextResponseOnSchemaMismatch": ".create_context_response_on_schema_mismatch",
     "CreateRelationshipResponse": ".create_relationship_response",
@@ -313,6 +330,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "DynamicValueValue": ".dynamic_value_value",
     "Error": ".error",
     "ExecutionErrorResult": ".execution_error_result",
+    "ExecutionPartialProgress": ".execution_partial_progress",
+    "ExecutionPartialProgressItemsItem": ".execution_partial_progress_items_item",
+    "ExecutionRecoveryError": ".execution_recovery_error",
     "ExportManifestPreviewResponse": ".export_manifest_preview_response",
     "ExportManifestPreviewResponsePreview": ".export_manifest_preview_response_preview",
     "ExportManifestPreviewResponsePreviewCounts": ".export_manifest_preview_response_preview_counts",
@@ -321,6 +341,11 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ExportManifestPreviewResponsePreviewItemsFlowsItem": ".export_manifest_preview_response_preview_items_flows_item",
     "ExportManifestPreviewResponsePreviewItemsRulesItem": ".export_manifest_preview_response_preview_items_rules_item",
     "ExportManifestPreviewResponsePreviewItemsValuesItem": ".export_manifest_preview_response_preview_items_values_item",
+    "ExportManifestRequest": ".export_manifest_request",
+    "ExportManifestRequestFormat": ".export_manifest_request_format",
+    "ExportManifestRequestRootType": ".export_manifest_request_root_type",
+    "ExportManifestRequestRootVersion": ".export_manifest_request_root_version",
+    "ExportManifestRequestRootVersionZero": ".export_manifest_request_root_version_zero",
     "ExportManifestResponse": ".export_manifest_response",
     "ExportManifestResponseManifest": ".export_manifest_response_manifest",
     "FlowBase": ".flow_base",
@@ -346,6 +371,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ImportManifestRequest": ".import_manifest_request",
     "ImportManifestRequestConflictStrategy": ".import_manifest_request_conflict_strategy",
     "ImportManifestRequestManifest": ".import_manifest_request_manifest",
+    "ImportManifestRequestManifestUpload": ".import_manifest_request_manifest_upload",
     "ImportManifestResponse": ".import_manifest_response",
     "ImportManifestResponseCreatedItem": ".import_manifest_response_created_item",
     "ImportManifestResponseErrorsItem": ".import_manifest_response_errors_item",
@@ -372,23 +398,29 @@ _dynamic_imports: typing.Dict[str, str] = {
     "RuleImportConditionRow": ".rule_import_condition_row",
     "RuleImportPayload": ".rule_import_payload",
     "RuleImportRequestCell": ".rule_import_request_cell",
+    "RuleImportResponse": ".rule_import_response",
     "RuleImportResponseCell": ".rule_import_response_cell",
     "RuleImportRowSettings": ".rule_import_row_settings",
     "RuleImportSchemaField": ".rule_import_schema_field",
     "RuleImportSchemaFieldType": ".rule_import_schema_field_type",
     "RuleListResponse": ".rule_list_response",
+    "RuleReferenceConversionSummary": ".rule_reference_conversion_summary",
     "RuleUsage": ".rule_usage",
     "RulebricksFlowConnection": ".rulebricks_flow_connection",
     "RulebricksFlowNode": ".rulebricks_flow_node",
     "RulebricksFlowNodeAggregationsValue": ".rulebricks_flow_node_aggregations_value",
+    "RulebricksFlowNodeCodePaneMode": ".rulebricks_flow_node_code_pane_mode",
     "RulebricksFlowNodeCondition": ".rulebricks_flow_node_condition",
+    "RulebricksFlowNodeCredentialSettings": ".rulebricks_flow_node_credential_settings",
     "RulebricksFlowNodeLabelsItem": ".rulebricks_flow_node_labels_item",
     "RulebricksFlowNodeLabelsItemType": ".rulebricks_flow_node_labels_item_type",
     "RulebricksFlowNodeMode": ".rulebricks_flow_node_mode",
     "RulebricksFlowNodeOperation": ".rulebricks_flow_node_operation",
+    "RulebricksFlowNodeOutputFieldsItem": ".rulebricks_flow_node_output_fields_item",
+    "RulebricksFlowNodeOutputPresentation": ".rulebricks_flow_node_output_presentation",
     "RulebricksFlowNodeOutputsItem": ".rulebricks_flow_node_outputs_item",
     "RulebricksFlowNodeOutputsItemType": ".rulebricks_flow_node_outputs_item_type",
-    "RulebricksFlowNodeSecretsItem": ".rulebricks_flow_node_secrets_item",
+    "RulebricksFlowNodeProvider": ".rulebricks_flow_node_provider",
     "RulebricksFlowNodeTableItem": ".rulebricks_flow_node_table_item",
     "RulebricksFlowNodeType": ".rulebricks_flow_node_type",
     "RulebricksFlowOutputField": ".rulebricks_flow_output_field",
@@ -416,8 +448,6 @@ _dynamic_imports: typing.Dict[str, str] = {
     "SubmitContextDataResponseStatus": ".submit_context_data_response_status",
     "SuccessMessage": ".success_message",
     "SyncValuesResponse": ".sync_values_response",
-    "SyncValuesResponseBlockedItem": ".sync_values_response_blocked_item",
-    "SyncValuesResponseBlockedItemAction": ".sync_values_response_blocked_item_action",
     "SyncValuesResponseErrorsItem": ".sync_values_response_errors_item",
     "Test": ".test",
     "TestListResponse": ".test_list_response",
@@ -523,6 +553,8 @@ __all__ = [
     "ContextSchemaField",
     "ContextSchemaFieldType",
     "ContextWaitingOn",
+    "ContextWriteReceipt",
+    "ContextWriteReceiptOperation",
     "CreateContextResponse",
     "CreateContextResponseOnSchemaMismatch",
     "CreateRelationshipResponse",
@@ -550,6 +582,9 @@ __all__ = [
     "DynamicValueValue",
     "Error",
     "ExecutionErrorResult",
+    "ExecutionPartialProgress",
+    "ExecutionPartialProgressItemsItem",
+    "ExecutionRecoveryError",
     "ExportManifestPreviewResponse",
     "ExportManifestPreviewResponsePreview",
     "ExportManifestPreviewResponsePreviewCounts",
@@ -558,6 +593,11 @@ __all__ = [
     "ExportManifestPreviewResponsePreviewItemsFlowsItem",
     "ExportManifestPreviewResponsePreviewItemsRulesItem",
     "ExportManifestPreviewResponsePreviewItemsValuesItem",
+    "ExportManifestRequest",
+    "ExportManifestRequestFormat",
+    "ExportManifestRequestRootType",
+    "ExportManifestRequestRootVersion",
+    "ExportManifestRequestRootVersionZero",
     "ExportManifestResponse",
     "ExportManifestResponseManifest",
     "FlowBase",
@@ -583,6 +623,7 @@ __all__ = [
     "ImportManifestRequest",
     "ImportManifestRequestConflictStrategy",
     "ImportManifestRequestManifest",
+    "ImportManifestRequestManifestUpload",
     "ImportManifestResponse",
     "ImportManifestResponseCreatedItem",
     "ImportManifestResponseErrorsItem",
@@ -609,23 +650,29 @@ __all__ = [
     "RuleImportConditionRow",
     "RuleImportPayload",
     "RuleImportRequestCell",
+    "RuleImportResponse",
     "RuleImportResponseCell",
     "RuleImportRowSettings",
     "RuleImportSchemaField",
     "RuleImportSchemaFieldType",
     "RuleListResponse",
+    "RuleReferenceConversionSummary",
     "RuleUsage",
     "RulebricksFlowConnection",
     "RulebricksFlowNode",
     "RulebricksFlowNodeAggregationsValue",
+    "RulebricksFlowNodeCodePaneMode",
     "RulebricksFlowNodeCondition",
+    "RulebricksFlowNodeCredentialSettings",
     "RulebricksFlowNodeLabelsItem",
     "RulebricksFlowNodeLabelsItemType",
     "RulebricksFlowNodeMode",
     "RulebricksFlowNodeOperation",
+    "RulebricksFlowNodeOutputFieldsItem",
+    "RulebricksFlowNodeOutputPresentation",
     "RulebricksFlowNodeOutputsItem",
     "RulebricksFlowNodeOutputsItemType",
-    "RulebricksFlowNodeSecretsItem",
+    "RulebricksFlowNodeProvider",
     "RulebricksFlowNodeTableItem",
     "RulebricksFlowNodeType",
     "RulebricksFlowOutputField",
@@ -653,8 +700,6 @@ __all__ = [
     "SubmitContextDataResponseStatus",
     "SuccessMessage",
     "SyncValuesResponse",
-    "SyncValuesResponseBlockedItem",
-    "SyncValuesResponseBlockedItemAction",
     "SyncValuesResponseErrorsItem",
     "Test",
     "TestListResponse",

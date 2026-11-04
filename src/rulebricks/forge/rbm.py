@@ -398,14 +398,16 @@ def _normalize_rule(value: Any, path: str) -> Dict[str, Any]:
     ):
         if key in data and data[key] is not None:
             data[key] = _expect_list(data[key], f"{path}.data.{key}")
-    data["conditions"] = _expect_list(
-        data.get("conditions", []), f"{path}.data.conditions"
-    )
-    data["no_conditions"] = _expect_integer(
-        data.get("no_conditions", len(data["conditions"])),
-        f"{path}.data.no_conditions",
-        minimum=0,
-    )
+    # Omitted rows are restored from version snapshots by the application.
+    # An explicit empty draft must remain distinguishable from absent rows.
+    if "conditions" in data:
+        data["conditions"] = _expect_list(data["conditions"], f"{path}.data.conditions")
+    if "no_conditions" in data or "conditions" in data:
+        data["no_conditions"] = _expect_integer(
+            data.get("no_conditions", len(data.get("conditions", []))),
+            f"{path}.data.no_conditions",
+            minimum=0,
+        )
     data["published"] = _expect_bool(
         data.get("published", False), f"{path}.data.published"
     )
@@ -491,12 +493,11 @@ def _normalize_flow(value: Any, path: str) -> Dict[str, Any]:
     if "description" in data:
         _expect_string(data["description"], f"{path}.data.description", nullable=True)
     data["labels"] = _normalize_labels(data.get("labels"))
-    data["graph"] = _normalize_graph(
-        data.get("graph", {"nodes": [], "edges": []}), f"{path}.data.graph"
-    )
-    data["testSuite"] = _expect_list(
-        data.get("testSuite", []), f"{path}.data.testSuite"
-    )
+    # Absence preserves version-derived graphs and existing workspace tests.
+    if "graph" in data:
+        data["graph"] = _normalize_graph(data["graph"], f"{path}.data.graph")
+    if "testSuite" in data:
+        data["testSuite"] = _expect_list(data["testSuite"], f"{path}.data.testSuite")
     data["published"] = _expect_bool(
         data.get("published", False), f"{path}.data.published"
     )
@@ -508,8 +509,6 @@ def _normalize_flow(value: Any, path: str) -> Dict[str, Any]:
         data["published_graph"] = _normalize_graph(
             data["published_graph"], f"{path}.data.published_graph"
         )
-    else:
-        data["published_graph"] = None
     if data.get("context_version") is not None:
         _expect_string(data["context_version"], f"{path}.data.context_version")
     data["history"] = _expect_list(
@@ -912,10 +911,9 @@ class RbmManifest:
             request["manifest_name"] = manifest_name
         if manifest_description is not None:
             request["manifest_description"] = manifest_description
-        if request_options is not None:
-            request["request_options"] = request_options
-
-        response = _model_to_plain(client.assets.export_rbm(**request))
+        response = _model_to_plain(
+            client.assets.export_rbm(request=request, request_options=request_options)
+        )
         if not isinstance(response, dict):
             raise ValueError("RBM export returned an invalid response")
         if response.get("success") is False:
@@ -946,9 +944,9 @@ class RbmManifest:
             if conflict_strategy is not None
             else resolved_options.get("conflict_strategy", "block")
         )
-        if conflict_strategy not in {"block", "preserve", "override"}:
+        if conflict_strategy not in {"block", "override"}:
             raise ValueError(
-                "conflict_strategy must be 'block', 'preserve', or 'override'"
+                "conflict_strategy must be 'block' or 'override'"
             )
         if target_folder_name is None:
             target_folder_name = resolved_options.get("target_folder_name")

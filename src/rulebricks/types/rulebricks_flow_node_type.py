@@ -36,6 +36,7 @@ RulebricksFlowNodeType = typing.Union[
         "lookup",
         "lookup_table",
         "vault",
+        "credentials",
         "entity",
         "context_operation",
         "entityoperation",

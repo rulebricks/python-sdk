@@ -11,7 +11,11 @@ from .import_manifest_preview_response_preview_policy import ImportManifestPrevi
 class ImportManifestPreviewResponsePreview(UniversalBaseModel):
     policy: ImportManifestPreviewResponsePreviewPolicy
     executable: bool
-    partial: typing.Optional[bool] = None
+    partial: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    Always false: imports are atomic.
+    """
+
     summary: typing.Dict[str, int]
     items: typing.List[ImportManifestPreviewResponsePreviewItemsItem]
     issues: typing.List[typing.Dict[str, typing.Any]]

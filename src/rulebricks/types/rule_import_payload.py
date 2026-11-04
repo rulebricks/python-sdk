@@ -123,7 +123,7 @@ class RuleImportPayload(UniversalBaseModel):
     ] = None
     history: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = pydantic.Field(default=None)
     """
-    Rule history entries.
+    Ignored. Publish history is written by publishes in this workspace, so an imported rule starts with none; the field is still accepted so older exports import unchanged.
     """
 
     published_at: typing_extensions.Annotated[

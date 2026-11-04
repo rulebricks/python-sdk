@@ -48,7 +48,8 @@ class RuleImportSchemaField(UniversalBaseModel):
         typing.Optional[bool],
         FieldMetadata(alias="valuesOnly"),
         pydantic.Field(
-            alias="valuesOnly", description="When true, this field should only accept values from a value collection."
+            alias="valuesOnly",
+            description="When true, the editor only accepts vocabulary choices and rule import automatically converts uniquely matching draft literals to references before returning or publishing.",
         ),
     ] = None
     values_prefix: typing_extensions.Annotated[

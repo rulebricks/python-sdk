@@ -2,4 +2,4 @@
 
 import typing
 
-ImportManifestPreviewResponsePreviewPolicy = typing.Union[typing.Literal["override", "preserve", "block"], typing.Any]
+ImportManifestPreviewResponsePreviewPolicy = typing.Union[typing.Literal["override", "block"], typing.Any]

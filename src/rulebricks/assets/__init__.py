@@ -7,10 +7,11 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .types import (
-        ExportManifestRequestRootType,
         ExportRbmAssetsResponse,
         ImportRbmAssetsRequestXRulebricksContentEncoding,
         ImportRbmAssetsResponse,
+        UploadRbmPartAssetsRequestXRulebricksContentEncoding,
+        UploadRbmPartAssetsResponse,
     )
     from . import contexts, flows, folders, rules
     from .contexts import (
@@ -21,12 +22,13 @@ if typing.TYPE_CHECKING:
     from .folders import UpsertFolderRequestType
 _dynamic_imports: typing.Dict[str, str] = {
     "CreateContextRequestOnSchemaMismatch": ".contexts",
-    "ExportManifestRequestRootType": ".types",
     "ExportRbmAssetsResponse": ".types",
     "ImportRbmAssetsRequestXRulebricksContentEncoding": ".types",
     "ImportRbmAssetsResponse": ".types",
     "ListContextsResponse": ".contexts",
     "UpdateContextRequestOnSchemaMismatch": ".contexts",
+    "UploadRbmPartAssetsRequestXRulebricksContentEncoding": ".types",
+    "UploadRbmPartAssetsResponse": ".types",
     "UpsertFolderRequestType": ".folders",
     "contexts": ".contexts",
     "flows": ".flows",
@@ -58,12 +60,13 @@ def __dir__():
 
 __all__ = [
     "CreateContextRequestOnSchemaMismatch",
-    "ExportManifestRequestRootType",
     "ExportRbmAssetsResponse",
     "ImportRbmAssetsRequestXRulebricksContentEncoding",
     "ImportRbmAssetsResponse",
     "ListContextsResponse",
     "UpdateContextRequestOnSchemaMismatch",
+    "UploadRbmPartAssetsRequestXRulebricksContentEncoding",
+    "UploadRbmPartAssetsResponse",
     "UpsertFolderRequestType",
     "contexts",
     "flows",

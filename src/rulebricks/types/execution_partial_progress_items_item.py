@@ -4,14 +4,14 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
-from .sync_values_response_blocked_item_action import SyncValuesResponseBlockedItemAction
 
 
-class SyncValuesResponseBlockedItem(UniversalBaseModel):
-    id: typing.Optional[str] = None
-    name: typing.Optional[str] = None
-    reason: typing.Optional[str] = None
-    action: typing.Optional[SyncValuesResponseBlockedItemAction] = None
+class ExecutionPartialProgressItemsItem(UniversalBaseModel):
+    index: int
+    status: typing.Optional[int] = None
+    error: typing.Optional[str] = None
+    result: typing.Optional[typing.Any] = None
+    result_omitted: typing.Optional[bool] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

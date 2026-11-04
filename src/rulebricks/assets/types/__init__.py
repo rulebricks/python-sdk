@@ -6,17 +6,21 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .export_manifest_request_root_type import ExportManifestRequestRootType
     from .export_rbm_assets_response import ExportRbmAssetsResponse
     from .import_rbm_assets_request_x_rulebricks_content_encoding import (
         ImportRbmAssetsRequestXRulebricksContentEncoding,
     )
     from .import_rbm_assets_response import ImportRbmAssetsResponse
+    from .upload_rbm_part_assets_request_x_rulebricks_content_encoding import (
+        UploadRbmPartAssetsRequestXRulebricksContentEncoding,
+    )
+    from .upload_rbm_part_assets_response import UploadRbmPartAssetsResponse
 _dynamic_imports: typing.Dict[str, str] = {
-    "ExportManifestRequestRootType": ".export_manifest_request_root_type",
     "ExportRbmAssetsResponse": ".export_rbm_assets_response",
     "ImportRbmAssetsRequestXRulebricksContentEncoding": ".import_rbm_assets_request_x_rulebricks_content_encoding",
     "ImportRbmAssetsResponse": ".import_rbm_assets_response",
+    "UploadRbmPartAssetsRequestXRulebricksContentEncoding": ".upload_rbm_part_assets_request_x_rulebricks_content_encoding",
+    "UploadRbmPartAssetsResponse": ".upload_rbm_part_assets_response",
 }
 
 
@@ -42,8 +46,9 @@ def __dir__():
 
 
 __all__ = [
-    "ExportManifestRequestRootType",
     "ExportRbmAssetsResponse",
     "ImportRbmAssetsRequestXRulebricksContentEncoding",
     "ImportRbmAssetsResponse",
+    "UploadRbmPartAssetsRequestXRulebricksContentEncoding",
+    "UploadRbmPartAssetsResponse",
 ]

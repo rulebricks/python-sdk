@@ -60,7 +60,7 @@ class FlowsClient:
             Select a published version number (e.g. 3), release environment slug (e.g. production), or latest. Requires exactly one asset after all filters and permission checks. Multiple matches or an invalid version return 400; no match, an unpublished asset, or a missing version/release returns 404. The response is still a one-item array.
 
         folder : typing.Optional[str]
-            Filter results by folder name or folder ID.
+            Filter results by folder name or folder ID. Results include assets in the selected folder and all nested subfolders.
 
         labels : typing.Optional[typing.Union[str, typing.Sequence[str]]]
             Filter results to assets containing all comma-separated labels.
@@ -314,7 +314,7 @@ class AsyncFlowsClient:
             Select a published version number (e.g. 3), release environment slug (e.g. production), or latest. Requires exactly one asset after all filters and permission checks. Multiple matches or an invalid version return 400; no match, an unpublished asset, or a missing version/release returns 404. The response is still a one-item array.
 
         folder : typing.Optional[str]
-            Filter results by folder name or folder ID.
+            Filter results by folder name or folder ID. Results include assets in the selected folder and all nested subfolders.
 
         labels : typing.Optional[typing.Union[str, typing.Sequence[str]]]
             Filter results to assets containing all comma-separated labels.

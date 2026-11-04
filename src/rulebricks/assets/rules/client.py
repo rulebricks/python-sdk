@@ -6,6 +6,7 @@ from ...core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ...core.request_options import RequestOptions
 from ...types.rule_export import RuleExport
 from ...types.rule_import_payload import RuleImportPayload
+from ...types.rule_import_response import RuleImportResponse
 from ...types.rule_list_response import RuleListResponse
 from ...types.success_message import SuccessMessage
 from .raw_client import AsyncRawRulesClient, RawRulesClient
@@ -91,9 +92,11 @@ class RulesClient:
         _response = self._raw_client.pull(id=id, request_options=request_options)
         return _response.data
 
-    def push(self, *, rule: RuleImportPayload, request_options: typing.Optional[RequestOptions] = None) -> RuleExport:
+    def push(
+        self, *, rule: RuleImportPayload, request_options: typing.Optional[RequestOptions] = None
+    ) -> RuleImportResponse:
         """
-        Create or update a rule. If `id` is provided, the matching rule is partially updated (all other fields optional). If `id` is omitted, a new rule is created (`id` and `slug` are auto-generated; all other fields required).
+        Create or update a rule. If `id` is provided, the matching rule is partially updated (all other fields optional). If `id` is omitted, a new rule is created (`id` and `slug` are auto-generated; all other fields required). Before the response or an optional publish, literals in columns with `valuesOnly: true` are synchronously converted to unique, type-compatible vocabulary references; unmatched or ambiguous literals remain unchanged and are reported.
 
         Parameters
         ----------
@@ -104,7 +107,7 @@ class RulesClient:
 
         Returns
         -------
-        RuleExport
+        RuleImportResponse
             Rule imported successfully
 
         Examples
@@ -240,7 +243,6 @@ class RulesClient:
                         ),
                     ),
                 ],
-                history=[],
             ),
         )
         """
@@ -278,7 +280,7 @@ class RulesClient:
             Select a published version number (e.g. 3), release environment slug (e.g. production), or latest. Requires exactly one asset after all filters and permission checks. Multiple matches or an invalid version return 400; no match, an unpublished asset, or a missing version/release returns 404. The response is still a one-item array.
 
         folder : typing.Optional[str]
-            Filter results by folder name or folder ID.
+            Filter results by folder name or folder ID. Results include assets in the selected folder and all nested subfolders.
 
         labels : typing.Optional[typing.Union[str, typing.Sequence[str]]]
             Filter results to assets containing all comma-separated labels.
@@ -417,9 +419,9 @@ class AsyncRulesClient:
 
     async def push(
         self, *, rule: RuleImportPayload, request_options: typing.Optional[RequestOptions] = None
-    ) -> RuleExport:
+    ) -> RuleImportResponse:
         """
-        Create or update a rule. If `id` is provided, the matching rule is partially updated (all other fields optional). If `id` is omitted, a new rule is created (`id` and `slug` are auto-generated; all other fields required).
+        Create or update a rule. If `id` is provided, the matching rule is partially updated (all other fields optional). If `id` is omitted, a new rule is created (`id` and `slug` are auto-generated; all other fields required). Before the response or an optional publish, literals in columns with `valuesOnly: true` are synchronously converted to unique, type-compatible vocabulary references; unmatched or ambiguous literals remain unchanged and are reported.
 
         Parameters
         ----------
@@ -430,7 +432,7 @@ class AsyncRulesClient:
 
         Returns
         -------
-        RuleExport
+        RuleImportResponse
             Rule imported successfully
 
         Examples
@@ -570,7 +572,6 @@ class AsyncRulesClient:
                             ),
                         ),
                     ],
-                    history=[],
                 ),
             )
 
@@ -611,7 +612,7 @@ class AsyncRulesClient:
             Select a published version number (e.g. 3), release environment slug (e.g. production), or latest. Requires exactly one asset after all filters and permission checks. Multiple matches or an invalid version return 400; no match, an unpublished asset, or a missing version/release returns 404. The response is still a one-item array.
 
         folder : typing.Optional[str]
-            Filter results by folder name or folder ID.
+            Filter results by folder name or folder ID. Results include assets in the selected folder and all nested subfolders.
 
         labels : typing.Optional[typing.Union[str, typing.Sequence[str]]]
             Filter results to assets containing all comma-separated labels.

@@ -13,6 +13,10 @@ class RuleExport(UniversalBaseModel):
     """
 
     labels: typing.Optional[AssetLabels] = None
+    published_version: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    The live published version's number in this workspace (kept after unpublishing; null if never published). `/admin/rules/import` ignores it: imported publishes are numbered by the receiving workspace.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

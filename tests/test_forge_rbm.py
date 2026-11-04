@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+import httpx
 
 import rulebricks
 from rulebricks.forge import RbmManifest, Rule, Vocabulary
@@ -291,12 +292,15 @@ def test_server_export_uses_generated_client_without_download_or_compression() -
 
     assert result.to_dict()["name"] == "Canonical"
     assets.export_rbm.assert_called_once_with(
-        root_type="rule",
-        root_ids=["rule-id"],
-        preview_only=False,
-        compress=False,
-        download=False,
-        manifest_name="Portable rule",
+        request={
+            "root_type": "rule",
+            "root_ids": ["rule-id"],
+            "preview_only": False,
+            "compress": False,
+            "download": False,
+            "manifest_name": "Portable rule",
+        },
+        request_options=None,
     )
 
 
@@ -325,6 +329,72 @@ def test_server_export_parses_actual_generated_response_without_null_defaults() 
     assert "exported_from" not in exported
 
 
+def test_server_export_uses_real_generated_transport() -> None:
+    requests = []
+
+    def handle(request):
+        requests.append(request)
+        return httpx.Response(200, json={"success": True, "manifest": canonical_document()})
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as transport:
+        client = rulebricks.Rulebricks(api_key="test-key", httpx_client=transport)
+        result = RbmManifest.export_rule(client, "rule-id", manifest_name="Portable rule")
+
+    assert result.to_dict()["name"] == "Canonical"
+    assert len(requests) == 1
+    assert requests[0].url.path == "/api/v1/admin/export"
+    assert json.loads(requests[0].content) == {
+        "root_type": "rule",
+        "root_ids": ["rule-id"],
+        "preview_only": False,
+        "compress": False,
+        "download": False,
+        "manifest_name": "Portable rule",
+    }
+
+
+def test_import_rejects_unsupported_policy_before_sending() -> None:
+    assets = SimpleNamespace(import_rbm=MagicMock())
+    with pytest.raises(ValueError, match="'block' or 'override'"):
+        RbmManifest.import_to(SimpleNamespace(assets=assets), canonical_document(), conflict_strategy="preserve")
+    assets.import_rbm.assert_not_called()
+
+
+@pytest.mark.parametrize("shared_rows", [False, True])
+def test_versioned_exports_preserve_absent_drafts_and_tests(shared_rows) -> None:
+    document = canonical_document()
+    document["schema_version"] = 3
+    rule = canonical_rule_wrapper()
+    rule["data"] = {"slug": "risk", "name": "Risk", "published": True}
+    if shared_rows:
+        rule["data"]["conditions_from_version"] = 1
+    rule["currentVersion"] = 1
+    rule["versions"] = [{"version": 1, "rows": [{"id": "row-1"}], "content": {}}]
+    document["rules"] = [rule]
+    document["flows"] = [{
+        "_exportId": "flow_000",
+        "stableId": "00000000-0000-4000-8000-000000000002",
+        "originRuleExportId": "rule_000",
+        "data": {"slug": "risk-flow", "name": "Risk Flow", "published": True},
+        "currentVersion": 1,
+        "versions": [{"version": 1, "content": {"published_graph": {"nodes": [], "edges": []}}}],
+    }]
+
+    parsed = RbmManifest.parse(document).to_dict()
+    assert "conditions" not in parsed["rules"][0]["data"]
+    assert "no_conditions" not in parsed["rules"][0]["data"]
+    assert parsed["rules"][0]["versions"][0]["rows"] == [{"id": "row-1"}]
+    for key in ("graph", "published_graph", "testSuite"):
+        assert key not in parsed["flows"][0]["data"]
+
+    document["rules"][0]["data"]["conditions"] = []
+    document["flows"][0]["data"].update(graph={"nodes": [], "edges": []}, testSuite=[])
+    explicit = RbmManifest.parse(document).to_dict()
+    assert explicit["rules"][0]["data"]["conditions"] == []
+    assert explicit["flows"][0]["data"]["graph"] == {"nodes": [], "edges": []}
+    assert explicit["flows"][0]["data"]["testSuite"] == []
+
+
 @pytest.mark.parametrize(
     "source",
     [
@@ -341,7 +411,7 @@ def test_import_to_sends_required_json_byte_envelope(source) -> None:
     result = RbmManifest.import_to(
         client,
         source,
-        conflict_strategy="preserve",
+        conflict_strategy="override",
         target_folder_name="Imported",
         parent_folder_id="parent-id",
         clear_history=True,
@@ -355,7 +425,7 @@ def test_import_to_sends_required_json_byte_envelope(source) -> None:
     envelope = json.loads(request["request"])
     assert envelope == {
         "manifest": RbmManifest.parse(source).to_dict(),
-        "conflict_strategy": "preserve",
+        "conflict_strategy": "override",
         "target_folder_name": "Imported",
         "parent_folder_id": "parent-id",
         "clear_history": True,

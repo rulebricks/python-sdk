@@ -608,7 +608,7 @@ client.decisions.query(
 <dl>
 <dd>
 
-**include_traces:** `typing.Optional[QueryDecisionsRequestIncludeTraces]` — When `true`, each flow record in the response includes a decompressed `path_trace` field: the run's executed steps with their full inputs and outputs (an object for single runs, a null-aligned array matching the request array for bulk runs). Off by default - traces are stored compressed and can be large, so only enable this when you need them. Ignored in count mode.
+**include_traces:** `typing.Optional[QueryDecisionsRequestIncludeTraces]` — When `true`, each flow record in the response includes a `path_trace` field when it fits the bounded list-response budget: the run's executed steps, with inputs and outputs referenced from the trace's `snapshotValues` table (see the `path_trace` response field) (an object for single runs, a null-aligned array matching the request array for bulk runs). Off by default; page size is capped at 10 in this mode. Use the execution-trace endpoint's authenticated download mode for larger traces. Ignored in count mode.
 
 </dd>
 </dl>
@@ -1032,7 +1032,7 @@ client.assets.get_usage()
 <dl>
 <dd>
 
-Import rules, flows, contexts, and values from a Rulebricks manifest file (*.rbm). Plain JSON remains supported, and clients may send the same JSON envelope gzip-compressed with `Content-Type: application/octet-stream` and `X-Rulebricks-Content-Encoding: gzip`.
+Import rules, flows, contexts, and values from a Rulebricks manifest file (*.rbm). Plain JSON remains supported, and clients may send the same JSON envelope gzip-compressed with `Content-Type: application/octet-stream` and `X-Rulebricks-Content-Encoding: gzip`. A manifest larger than 4 MiB of JSON text must be sent in parts to `/admin/import/parts/{upload_id}/{part}` first and referenced here with `manifest_upload` in place of `manifest`; a single request body is limited to 4.5 MB on Rulebricks Cloud.
 </dd>
 </dl>
 </dd>
@@ -1091,6 +1091,84 @@ client.assets.import_rbm()
 </dl>
 </details>
 
+<details><summary><code>client.assets.<a href="src/rulebricks/assets/client.py">upload_rbm_part</a>(...) -> UploadRbmPartAssetsResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Send a manifest larger than 4 MiB of JSON text in parts before importing it. Each request carries one slice of the serialized manifest, at most 4 MiB of UTF-8 text split only between characters; the slices concatenate back to the manifest JSON. Send a slice gzip-compressed with `X-Rulebricks-Content-Encoding: gzip` when that is smaller. Then call `/admin/import` with `manifest_upload` in place of `manifest`. Parts belong to the workspace of the API key, are deleted after a committed import, and expire after 24 hours.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+client.assets.upload_rbm_part(...)
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**upload_id:** `str` — Client-generated UUID naming this upload. Reuse it for every part and as `manifest_upload.id`.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**part:** `int` — Zero-based index of this part.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `typing.Union[bytes, typing.Iterator[bytes], typing.AsyncIterator[bytes]]`
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.assets.<a href="src/rulebricks/assets/client.py">export_rbm</a>(...) -> ExportRbmAssetsResponse</code></summary>
 <dl>
 <dd>
@@ -1103,7 +1181,7 @@ client.assets.import_rbm()
 <dl>
 <dd>
 
-Export selected rules, flows, contexts, and values to a Rulebricks manifest file (*.rbm). Dependencies are resolved automatically: exporting a flow includes its rules, contexts, vocabulary values, and any flows referenced by Run Flow nodes (recursively). Set `compress: true` to receive the manifest in compressed form (a compress-json array). Set `download: true` to receive that manifest directly as a streamed attachment instead of inside the `{ success, manifest }` envelope.
+Export selected rules, flows, contexts, and values to a Rulebricks manifest file (*.rbm). Dependencies are resolved automatically: exporting a flow includes its rules, contexts, vocabulary values, and any flows referenced by Run Flow nodes (recursively). Value exports may set `all_values: true` to export every eligible workspace value without listing IDs or collections. Set `compress: true` to receive the manifest in compressed form (a compress-json array). Set `download: true` to receive that manifest directly as a streamed attachment instead of inside the `{ success, manifest }` envelope. Value roots can use `format: 'json'` with `download: true` to receive a portable nested JSON dictionary instead.
 </dd>
 </dl>
 </dd>
@@ -1127,12 +1205,7 @@ client = Rulebricks(
 )
 
 client.assets.export_rbm(
-    root_type="rule",
-    root_ids=[
-        "pricing-rule",
-        "eligibility-check"
-    ],
-    include_downstream=False,
+    request={"root_type": "rule", "root_ids": ["pricing-rule", "eligibility-check"], "include_downstream": False},
 )
 
 ```
@@ -1149,63 +1222,7 @@ client.assets.export_rbm(
 <dl>
 <dd>
 
-**root_type:** `ExportManifestRequestRootType` — The type of root asset to export. All dependencies will be included.
-
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**root_ids:** `typing.List[str]` — Array of IDs for the root assets to export. Dependencies are automatically resolved.
-
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**include_downstream:** `typing.Optional[bool]` — For context exports, whether to include rules and flows bound to the context.
-
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**manifest_name:** `typing.Optional[str]` — Optional name for the exported manifest.
-
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**manifest_description:** `typing.Optional[str]` — Optional description for the exported manifest.
-
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**preview_only:** `typing.Optional[bool]` — If true, returns a preview of what would be exported without the full data.
-
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**compress:** `typing.Optional[bool]` — If true, the manifest in the response is returned in compressed form: the JSON array produced by the compress-json library instead of a plain object. Compressed manifests are substantially smaller, can be saved directly as a .rbm file, and are accepted by the import endpoint as-is. Intended for raw HTTP usage and file tooling; typed SDK clients should omit this flag, since the generated response type models the manifest as an object.
-
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**download:** `typing.Optional[bool]` — If true, returns the manifest itself as a streamed application/json attachment with Content-Disposition, rather than the normal `{ success, manifest }` response envelope. Combine with `compress: true` for large .rbm downloads.
+**request:** `ExportManifestRequest`
 
 </dd>
 </dl>
@@ -1433,7 +1450,100 @@ client.values.update(
 <dl>
 <dd>
 
-**metadata_by_name:** `typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]` — Optional metadata keyed by vocabulary value name. This is the canonical snake_case field; legacy clients may still send `metadataByName`. System-owned keys (managedBy, source, lockedReason, previousTokens, and archive/tombstone fields) are stripped from user payloads - managed provenance and archive state cannot be forged.
+**metadata:** `typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]` — Optional metadata keyed by vocabulary value name, written together with values. Empty or omitted metadata preserves existing metadata. Use PUT /values?id=... for metadata-only replacement or clearing. Legacy metadata_by_name and metadataByName aliases remain accepted; metadata takes precedence when supplied. System-owned keys (managedBy, source, lockedReason, previousTokens, and archive/tombstone fields) are stripped from user payloads - managed provenance and archive state cannot be forged.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.values.<a href="src/rulebricks/values/client.py">update_metadata</a>(...) -> UpdateMetadataValuesResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Create, replace, or clear custom metadata without resending the value payload. The metadata object replaces all custom fields: omit a field to delete it, or send {} to clear all custom metadata. System-owned lifecycle fields are preserved and cannot be supplied. Requires edit-values permission. GET /values returns metadata alongside each value.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from rulebricks import Rulebricks
+from rulebricks.environment import RulebricksEnvironment
+
+client = Rulebricks(
+    api_key="<value>",
+    environment=RulebricksEnvironment.DEFAULT,
+)
+
+client.values.update_metadata(
+    id="id",
+    metadata={
+        "description": "Standard rate",
+        "reviewed": True
+    },
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `str` — Vocabulary value ID
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**metadata:** `typing.Dict[str, typing.Any]` — Complete replacement custom metadata. Empty object clears custom fields.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**previous_metadata:** `typing.Optional[typing.Dict[str, typing.Any]]` — Optional previous custom metadata (excluding system-owned fields). If it no longer matches, returns 409 without writing.
 
 </dd>
 </dl>
@@ -1538,7 +1648,7 @@ client.values.delete(
 <dl>
 <dd>
 
-Declaratively makes a collection exactly equal to the payload. Values in the payload are upserted (Existing values keep their IDs), and values under the collection that are absent from the payload are archived by default. The `sync` endpoint supports uploading a particularly large amount of values (100k+) in chunks, using the `sync_id` parameter to track the run.
+Maintains a collection from a desired set of values. Existing values keep their IDs and omitted members are archived on completion. Large collections are uploaded in sequential chunks with one sync_id bound to one collection. Chunks commit independently; finalize only after all chunks succeed. Run one pipeline at a time for overlapping collections, since other staged runs protect their declared names from removal.
 </dd>
 </dl>
 </dd>
@@ -1592,7 +1702,7 @@ client.values.sync(
 <dl>
 <dd>
 
-**values:** `typing.Optional[typing.Dict[str, typing.Any]]` — Desired members of the collection, keyed relative to the collection path ('A123' becomes 'Medical Codes.A123'). Nested objects flatten with dot notation, and payloads may use ValueReference markers. An empty object empties the collection. May be omitted on a pure finalize call (sync_id + complete).
+**values:** `typing.Optional[typing.Dict[str, typing.Any]]` — Desired members keyed relative to the collection ('A123' becomes 'Medical Codes.A123'). Nested objects flatten with dot notation. $ref markers use full workspace names and may target values in the same request or already uploaded chunks; upload dependencies before later chunks that reference them. For a single-request sync, an empty object empties the collection. In a chunked run, an empty chunk adds no names. May be omitted when finalizing an existing run.
 
 </dd>
 </dl>
@@ -1600,7 +1710,7 @@ client.values.sync(
 <dl>
 <dd>
 
-**sync_id:** `typing.Optional[str]` — Identifier for a chunked run. Repeat the call with the same sync_id for each chunk of the desired state; nothing is removed until a call with complete: true. Abandoned runs are purged after 24 hours without removing anything.
+**sync_id:** `typing.Optional[str]` — Nonempty run identifier, scoped to the API key holder and bound to one collection. Send chunks sequentially with the same sync_id; removals start only on complete: true. Use a fresh ID for each new snapshot. Abandoned staging and completed results are eligible for lazy cleanup after seven days; do not depend on indefinite replay retention.
 
 </dd>
 </dl>
@@ -1616,7 +1726,7 @@ client.values.sync(
 <dl>
 <dd>
 
-**permanently_delete:** `typing.Optional[bool]` — Hard-delete removed values instead of archiving them. Removals still referenced by a rule, flow, or surviving value are archived instead and reported in 'blocked'. Self-hosted deployments retain tombstones regardless.
+**permanently_delete:** `typing.Optional[bool]` — Mark omitted values as deleted, including values archived by earlier syncs. Removed values remain as tombstones so existing ID references can still resolve; this does not physically purge data. Requires the delete-values entitlement.
 
 </dd>
 </dl>
@@ -1624,7 +1734,7 @@ client.values.sync(
 <dl>
 <dd>
 
-**dry_run:** `typing.Optional[bool]` — Compute and return the full diff without writing anything. Only supported for single-request syncs (omit sync_id).
+**dry_run:** `typing.Optional[bool]` — Preview created, updated, unchanged, archived and deleted counts without changing values. Includes metadata, group assignments and archived-value revival, and uses the same type-change guards as writes. Only supported for single-request syncs (omit sync_id).
 
 </dd>
 </dl>
@@ -1640,7 +1750,7 @@ client.values.sync(
 <dl>
 <dd>
 
-**metadata_by_name:** `typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]` — Optional metadata keyed by FULL value name (including the collection prefix).
+**metadata:** `typing.Optional[typing.Dict[str, typing.Dict[str, typing.Any]]]` — Optional custom metadata keyed by FULL value name, including the collection prefix. Nonempty objects replace custom metadata; empty or omitted metadata preserves existing metadata, matching POST /values. Use PUT /values?id=... for metadata-only replacement or clearing. Legacy metadata_by_name and metadataByName aliases remain accepted; metadata takes precedence when supplied.
 
 </dd>
 </dl>
@@ -2956,7 +3066,7 @@ client.assets.rules.pull(
 </dl>
 </details>
 
-<details><summary><code>client.assets.rules.<a href="src/rulebricks/assets/rules/client.py">push</a>(...) -> RuleExport</code></summary>
+<details><summary><code>client.assets.rules.<a href="src/rulebricks/assets/rules/client.py">push</a>(...) -> RuleImportResponse</code></summary>
 <dl>
 <dd>
 
@@ -2968,7 +3078,7 @@ client.assets.rules.pull(
 <dl>
 <dd>
 
-Create or update a rule. If `id` is provided, the matching rule is partially updated (all other fields optional). If `id` is omitted, a new rule is created (`id` and `slug` are auto-generated; all other fields required).
+Create or update a rule. If `id` is provided, the matching rule is partially updated (all other fields optional). If `id` is omitted, a new rule is created (`id` and `slug` are auto-generated; all other fields required). Before the response or an optional publish, literals in columns with `valuesOnly: true` are synchronously converted to unique, type-compatible vocabulary references; unmatched or ambiguous literals remain unchanged and are reported.
 </dd>
 </dl>
 </dd>
@@ -3114,7 +3224,6 @@ client.assets.rules.push(
                 ),
             )
         ],
-        history=[],
     ),
 )
 
@@ -3237,7 +3346,7 @@ client.assets.rules.list(
 <dl>
 <dd>
 
-**folder:** `typing.Optional[str]` — Filter results by folder name or folder ID.
+**folder:** `typing.Optional[str]` — Filter results by folder name or folder ID. Results include assets in the selected folder and all nested subfolders.
 
 </dd>
 </dl>
@@ -3365,7 +3474,7 @@ client.assets.flows.list()
 <dl>
 <dd>
 
-**folder:** `typing.Optional[str]` — Filter results by folder name or folder ID.
+**folder:** `typing.Optional[str]` — Filter results by folder name or folder ID. Results include assets in the selected folder and all nested subfolders.
 
 </dd>
 </dl>
@@ -4013,7 +4122,7 @@ client.assets.contexts.list()
 <dl>
 <dd>
 
-**folder:** `typing.Optional[str]` — Filter results by folder name or folder ID.
+**folder:** `typing.Optional[str]` — Filter results by folder name or folder ID. Results include assets in the selected folder and all nested subfolders.
 
 </dd>
 </dl>
@@ -5603,4 +5712,3 @@ client.users.groups.create(
 </dd>
 </dl>
 </details>
-

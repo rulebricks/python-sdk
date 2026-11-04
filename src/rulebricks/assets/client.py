@@ -6,11 +6,12 @@ import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
+from ..types.export_manifest_request import ExportManifestRequest
 from ..types.usage_statistics import UsageStatistics
 from .raw_client import AsyncRawAssetsClient, RawAssetsClient
-from .types.export_manifest_request_root_type import ExportManifestRequestRootType
 from .types.export_rbm_assets_response import ExportRbmAssetsResponse
 from .types.import_rbm_assets_response import ImportRbmAssetsResponse
+from .types.upload_rbm_part_assets_response import UploadRbmPartAssetsResponse
 
 if typing.TYPE_CHECKING:
     from .contexts.client import AsyncContextsClient, ContextsClient
@@ -74,7 +75,7 @@ class AssetsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ImportRbmAssetsResponse:
         """
-        Import rules, flows, contexts, and values from a Rulebricks manifest file (*.rbm). Plain JSON remains supported, and clients may send the same JSON envelope gzip-compressed with `Content-Type: application/octet-stream` and `X-Rulebricks-Content-Encoding: gzip`.
+        Import rules, flows, contexts, and values from a Rulebricks manifest file (*.rbm). Plain JSON remains supported, and clients may send the same JSON envelope gzip-compressed with `Content-Type: application/octet-stream` and `X-Rulebricks-Content-Encoding: gzip`. A manifest larger than 4 MiB of JSON text must be sent in parts to `/admin/import/parts/{upload_id}/{part}` first and referenced here with `manifest_upload` in place of `manifest`; a single request body is limited to 4.5 MB on Rulebricks Cloud.
 
         Parameters
         ----------
@@ -100,47 +101,47 @@ class AssetsClient:
         _response = self._raw_client.import_rbm(request=request, request_options=request_options)
         return _response.data
 
-    def export_rbm(
+    def upload_rbm_part(
         self,
+        upload_id: str,
+        part: int,
         *,
-        root_type: ExportManifestRequestRootType,
-        root_ids: typing.Sequence[str],
-        include_downstream: typing.Optional[bool] = OMIT,
-        manifest_name: typing.Optional[str] = OMIT,
-        manifest_description: typing.Optional[str] = OMIT,
-        preview_only: typing.Optional[bool] = OMIT,
-        compress: typing.Optional[bool] = OMIT,
-        download: typing.Optional[bool] = OMIT,
+        request: typing.Union[bytes, typing.Iterator[bytes], typing.AsyncIterator[bytes]],
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ExportRbmAssetsResponse:
+    ) -> UploadRbmPartAssetsResponse:
         """
-        Export selected rules, flows, contexts, and values to a Rulebricks manifest file (*.rbm). Dependencies are resolved automatically: exporting a flow includes its rules, contexts, vocabulary values, and any flows referenced by Run Flow nodes (recursively). Set `compress: true` to receive the manifest in compressed form (a compress-json array). Set `download: true` to receive that manifest directly as a streamed attachment instead of inside the `{ success, manifest }` envelope.
+        Send a manifest larger than 4 MiB of JSON text in parts before importing it. Each request carries one slice of the serialized manifest, at most 4 MiB of UTF-8 text split only between characters; the slices concatenate back to the manifest JSON. Send a slice gzip-compressed with `X-Rulebricks-Content-Encoding: gzip` when that is smaller. Then call `/admin/import` with `manifest_upload` in place of `manifest`. Parts belong to the workspace of the API key, are deleted after a committed import, and expire after 24 hours.
 
         Parameters
         ----------
-        root_type : ExportManifestRequestRootType
-            The type of root asset to export. All dependencies will be included.
+        upload_id : str
+            Client-generated UUID naming this upload. Reuse it for every part and as `manifest_upload.id`.
 
-        root_ids : typing.Sequence[str]
-            Array of IDs for the root assets to export. Dependencies are automatically resolved.
+        part : int
+            Zero-based index of this part.
 
-        include_downstream : typing.Optional[bool]
-            For context exports, whether to include rules and flows bound to the context.
+        request : typing.Union[bytes, typing.Iterator[bytes], typing.AsyncIterator[bytes]]
 
-        manifest_name : typing.Optional[str]
-            Optional name for the exported manifest.
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
 
-        manifest_description : typing.Optional[str]
-            Optional description for the exported manifest.
+        Returns
+        -------
+        UploadRbmPartAssetsResponse
+            The part was stored.
+        """
+        _response = self._raw_client.upload_rbm_part(upload_id, part, request=request, request_options=request_options)
+        return _response.data
 
-        preview_only : typing.Optional[bool]
-            If true, returns a preview of what would be exported without the full data.
+    def export_rbm(
+        self, *, request: ExportManifestRequest, request_options: typing.Optional[RequestOptions] = None
+    ) -> ExportRbmAssetsResponse:
+        """
+        Export selected rules, flows, contexts, and values to a Rulebricks manifest file (*.rbm). Dependencies are resolved automatically: exporting a flow includes its rules, contexts, vocabulary values, and any flows referenced by Run Flow nodes (recursively). Value exports may set `all_values: true` to export every eligible workspace value without listing IDs or collections. Set `compress: true` to receive the manifest in compressed form (a compress-json array). Set `download: true` to receive that manifest directly as a streamed attachment instead of inside the `{ success, manifest }` envelope. Value roots can use `format: 'json'` with `download: true` to receive a portable nested JSON dictionary instead.
 
-        compress : typing.Optional[bool]
-            If true, the manifest in the response is returned in compressed form: the JSON array produced by the compress-json library instead of a plain object. Compressed manifests are substantially smaller, can be saved directly as a .rbm file, and are accepted by the import endpoint as-is. Intended for raw HTTP usage and file tooling; typed SDK clients should omit this flag, since the generated response type models the manifest as an object.
-
-        download : typing.Optional[bool]
-            If true, returns the manifest itself as a streamed application/json attachment with Content-Disposition, rather than the normal `{ success, manifest }` response envelope. Combine with `compress: true` for large .rbm downloads.
+        Parameters
+        ----------
+        request : ExportManifestRequest
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -148,7 +149,7 @@ class AssetsClient:
         Returns
         -------
         ExportRbmAssetsResponse
-            Export completed successfully. With `download: true`, the response body is the raw manifest (or compress-json array) and `Content-Disposition` names the `.rbm` attachment; otherwise the documented JSON envelope is returned.
+            Export completed successfully. With `download: true`, the response body is the raw manifest (or compress-json array) and `Content-Disposition` names the `.rbm` attachment. Value exports can instead set `format: 'json'` with `download: true` to receive an import-compatible JSON dictionary and `.json` filename. Otherwise the documented JSON envelope is returned.
 
         Examples
         --------
@@ -158,22 +159,14 @@ class AssetsClient:
             api_key="YOUR_API_KEY",
         )
         client.assets.export_rbm(
-            root_type="rule",
-            root_ids=["pricing-rule", "eligibility-check"],
-            include_downstream=False,
+            request={
+                "root_type": "rule",
+                "root_ids": ["pricing-rule", "eligibility-check"],
+                "include_downstream": False,
+            },
         )
         """
-        _response = self._raw_client.export_rbm(
-            root_type=root_type,
-            root_ids=root_ids,
-            include_downstream=include_downstream,
-            manifest_name=manifest_name,
-            manifest_description=manifest_description,
-            preview_only=preview_only,
-            compress=compress,
-            download=download,
-            request_options=request_options,
-        )
+        _response = self._raw_client.export_rbm(request=request, request_options=request_options)
         return _response.data
 
     @property
@@ -270,7 +263,7 @@ class AsyncAssetsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ImportRbmAssetsResponse:
         """
-        Import rules, flows, contexts, and values from a Rulebricks manifest file (*.rbm). Plain JSON remains supported, and clients may send the same JSON envelope gzip-compressed with `Content-Type: application/octet-stream` and `X-Rulebricks-Content-Encoding: gzip`.
+        Import rules, flows, contexts, and values from a Rulebricks manifest file (*.rbm). Plain JSON remains supported, and clients may send the same JSON envelope gzip-compressed with `Content-Type: application/octet-stream` and `X-Rulebricks-Content-Encoding: gzip`. A manifest larger than 4 MiB of JSON text must be sent in parts to `/admin/import/parts/{upload_id}/{part}` first and referenced here with `manifest_upload` in place of `manifest`; a single request body is limited to 4.5 MB on Rulebricks Cloud.
 
         Parameters
         ----------
@@ -304,47 +297,49 @@ class AsyncAssetsClient:
         _response = await self._raw_client.import_rbm(request=request, request_options=request_options)
         return _response.data
 
-    async def export_rbm(
+    async def upload_rbm_part(
         self,
+        upload_id: str,
+        part: int,
         *,
-        root_type: ExportManifestRequestRootType,
-        root_ids: typing.Sequence[str],
-        include_downstream: typing.Optional[bool] = OMIT,
-        manifest_name: typing.Optional[str] = OMIT,
-        manifest_description: typing.Optional[str] = OMIT,
-        preview_only: typing.Optional[bool] = OMIT,
-        compress: typing.Optional[bool] = OMIT,
-        download: typing.Optional[bool] = OMIT,
+        request: typing.Union[bytes, typing.Iterator[bytes], typing.AsyncIterator[bytes]],
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ExportRbmAssetsResponse:
+    ) -> UploadRbmPartAssetsResponse:
         """
-        Export selected rules, flows, contexts, and values to a Rulebricks manifest file (*.rbm). Dependencies are resolved automatically: exporting a flow includes its rules, contexts, vocabulary values, and any flows referenced by Run Flow nodes (recursively). Set `compress: true` to receive the manifest in compressed form (a compress-json array). Set `download: true` to receive that manifest directly as a streamed attachment instead of inside the `{ success, manifest }` envelope.
+        Send a manifest larger than 4 MiB of JSON text in parts before importing it. Each request carries one slice of the serialized manifest, at most 4 MiB of UTF-8 text split only between characters; the slices concatenate back to the manifest JSON. Send a slice gzip-compressed with `X-Rulebricks-Content-Encoding: gzip` when that is smaller. Then call `/admin/import` with `manifest_upload` in place of `manifest`. Parts belong to the workspace of the API key, are deleted after a committed import, and expire after 24 hours.
 
         Parameters
         ----------
-        root_type : ExportManifestRequestRootType
-            The type of root asset to export. All dependencies will be included.
+        upload_id : str
+            Client-generated UUID naming this upload. Reuse it for every part and as `manifest_upload.id`.
 
-        root_ids : typing.Sequence[str]
-            Array of IDs for the root assets to export. Dependencies are automatically resolved.
+        part : int
+            Zero-based index of this part.
 
-        include_downstream : typing.Optional[bool]
-            For context exports, whether to include rules and flows bound to the context.
+        request : typing.Union[bytes, typing.Iterator[bytes], typing.AsyncIterator[bytes]]
 
-        manifest_name : typing.Optional[str]
-            Optional name for the exported manifest.
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
 
-        manifest_description : typing.Optional[str]
-            Optional description for the exported manifest.
+        Returns
+        -------
+        UploadRbmPartAssetsResponse
+            The part was stored.
+        """
+        _response = await self._raw_client.upload_rbm_part(
+            upload_id, part, request=request, request_options=request_options
+        )
+        return _response.data
 
-        preview_only : typing.Optional[bool]
-            If true, returns a preview of what would be exported without the full data.
+    async def export_rbm(
+        self, *, request: ExportManifestRequest, request_options: typing.Optional[RequestOptions] = None
+    ) -> ExportRbmAssetsResponse:
+        """
+        Export selected rules, flows, contexts, and values to a Rulebricks manifest file (*.rbm). Dependencies are resolved automatically: exporting a flow includes its rules, contexts, vocabulary values, and any flows referenced by Run Flow nodes (recursively). Value exports may set `all_values: true` to export every eligible workspace value without listing IDs or collections. Set `compress: true` to receive the manifest in compressed form (a compress-json array). Set `download: true` to receive that manifest directly as a streamed attachment instead of inside the `{ success, manifest }` envelope. Value roots can use `format: 'json'` with `download: true` to receive a portable nested JSON dictionary instead.
 
-        compress : typing.Optional[bool]
-            If true, the manifest in the response is returned in compressed form: the JSON array produced by the compress-json library instead of a plain object. Compressed manifests are substantially smaller, can be saved directly as a .rbm file, and are accepted by the import endpoint as-is. Intended for raw HTTP usage and file tooling; typed SDK clients should omit this flag, since the generated response type models the manifest as an object.
-
-        download : typing.Optional[bool]
-            If true, returns the manifest itself as a streamed application/json attachment with Content-Disposition, rather than the normal `{ success, manifest }` response envelope. Combine with `compress: true` for large .rbm downloads.
+        Parameters
+        ----------
+        request : ExportManifestRequest
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -352,7 +347,7 @@ class AsyncAssetsClient:
         Returns
         -------
         ExportRbmAssetsResponse
-            Export completed successfully. With `download: true`, the response body is the raw manifest (or compress-json array) and `Content-Disposition` names the `.rbm` attachment; otherwise the documented JSON envelope is returned.
+            Export completed successfully. With `download: true`, the response body is the raw manifest (or compress-json array) and `Content-Disposition` names the `.rbm` attachment. Value exports can instead set `format: 'json'` with `download: true` to receive an import-compatible JSON dictionary and `.json` filename. Otherwise the documented JSON envelope is returned.
 
         Examples
         --------
@@ -367,25 +362,17 @@ class AsyncAssetsClient:
 
         async def main() -> None:
             await client.assets.export_rbm(
-                root_type="rule",
-                root_ids=["pricing-rule", "eligibility-check"],
-                include_downstream=False,
+                request={
+                    "root_type": "rule",
+                    "root_ids": ["pricing-rule", "eligibility-check"],
+                    "include_downstream": False,
+                },
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.export_rbm(
-            root_type=root_type,
-            root_ids=root_ids,
-            include_downstream=include_downstream,
-            manifest_name=manifest_name,
-            manifest_description=manifest_description,
-            preview_only=preview_only,
-            compress=compress,
-            download=download,
-            request_options=request_options,
-        )
+        _response = await self._raw_client.export_rbm(request=request, request_options=request_options)
         return _response.data
 
     @property

@@ -7,9 +7,11 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .list_values_response import ListValuesResponse
+    from .update_metadata_values_response import UpdateMetadataValuesResponse
     from .update_values_response import UpdateValuesResponse
 _dynamic_imports: typing.Dict[str, str] = {
     "ListValuesResponse": ".list_values_response",
+    "UpdateMetadataValuesResponse": ".update_metadata_values_response",
     "UpdateValuesResponse": ".update_values_response",
 }
 
@@ -35,4 +37,4 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["ListValuesResponse", "UpdateValuesResponse"]
+__all__ = ["ListValuesResponse", "UpdateMetadataValuesResponse", "UpdateValuesResponse"]

@@ -7,12 +7,16 @@ import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ..core.serialization import FieldMetadata
 from .rulebricks_flow_node_aggregations_value import RulebricksFlowNodeAggregationsValue
+from .rulebricks_flow_node_code_pane_mode import RulebricksFlowNodeCodePaneMode
 from .rulebricks_flow_node_condition import RulebricksFlowNodeCondition
+from .rulebricks_flow_node_credential_settings import RulebricksFlowNodeCredentialSettings
 from .rulebricks_flow_node_labels_item import RulebricksFlowNodeLabelsItem
 from .rulebricks_flow_node_mode import RulebricksFlowNodeMode
 from .rulebricks_flow_node_operation import RulebricksFlowNodeOperation
+from .rulebricks_flow_node_output_fields_item import RulebricksFlowNodeOutputFieldsItem
+from .rulebricks_flow_node_output_presentation import RulebricksFlowNodeOutputPresentation
 from .rulebricks_flow_node_outputs_item import RulebricksFlowNodeOutputsItem
-from .rulebricks_flow_node_secrets_item import RulebricksFlowNodeSecretsItem
+from .rulebricks_flow_node_provider import RulebricksFlowNodeProvider
 from .rulebricks_flow_node_table_item import RulebricksFlowNodeTableItem
 from .rulebricks_flow_node_type import RulebricksFlowNodeType
 
@@ -29,7 +33,7 @@ class RulebricksFlowNode(UniversalBaseModel):
       - Config: `rule`, `version`, `name`
       - Example: `{"ref":"rule","type":"rule","rule":"risk-score","version":"2"}`
     - **Run Flow** - `type: flow` (aliases: `subflow`, `run_flow`, `runflow`). Input: per-key input (each connection sets `input`). gateable by Continue If.
-      - Config: `flow`, `version`, `name`, `outputs`, `useCache`, `cacheExpiration`, `cacheKey`
+      - Config: `flow`, `version`, `name`, `outputs`, `autoRun`, `useCache`, `cacheExpiration`, `cacheKey`
       - Example: `{"ref":"flow","type":"flow","flow":"credit-check","version":"2","outputs":[{"key":"data.approved","type":"boolean"}]}`
     - **Continue If** - `type: ifelse` (aliases: `continue_if`, `continueif`). Input: single input (key derived from the source output). emits control edges; gateable by Continue If.
       - Config: `condition`
@@ -44,7 +48,7 @@ class RulebricksFlowNode(UniversalBaseModel):
       - Config: `key`, `immediateExit`, `keyMappings`, `customExitData`
       - Example: `{"ref":"result","type":"result","key":"data"}`
     - **Run Code** - `type: code` (aliases: `run_code`). Input: single input (key derived from the source output). gateable by Continue If.
-      - Config: `name`, `code`, `prompt`, `outputs`
+      - Config: `name`, `code`, `prompt`, `codePaneMode`, `summarySourceHash`, `autoRun`, `outputPresentation`, `outputs`
       - Example: `{"ref":"code","type":"code","name":"Score Tier Script","code":"outputs.tier = inputs.score > 700 ? 'A' : 'B'","outputs":[{"key":"tier","type":"string"}]}`
     - **API Request** - `type: api` (aliases: `api_request`). Input: single input (key derived from the source output). gateable by Continue If.
       - Config: `url`, `method`, `headers`, `body`, `useCache`, `cacheExpiration`, `jsonPaths`, `extractPaths`, `outputs`
@@ -61,11 +65,11 @@ class RulebricksFlowNode(UniversalBaseModel):
     - **Lookup Table** - `type: lookup` (aliases: `lookup_table`). Input: single input (key forced to `lookup`). gateable by Continue If.
       - Config: `table`, `keyType`, `valueType`, `defaultValue`
       - Example: `{"ref":"lookup","type":"lookup","table":[{"key":"gold","value":0.2},{"key":"silver","value":0.1}],"keyType":"string","valueType":"number","defaultValue":0}`
-    - **Vault** - `type: vault`. Input: no data input.
-      - Config: `provider`, `credentials`, `secrets`
-      - Example: `{"ref":"vault","type":"vault","secrets":[{"name":"STRIPE_API_KEY"}]}`
+    - **Credentials** - `type: vault` (aliases: `credentials`). Input: no data input.
+      - Config: `credentialName`, `provider`, `outputFields`, `credentialSettings`
+      - Example: `{"ref":"vault","type":"vault","credentialName":"Payments API","provider":"oauth2_client_credentials","outputFields":["accessToken","tokenType","authorization","expiresAt"],"credentialSettings":{"redactValues":true,"cacheEnabled":true,"cacheTtlSeconds":3600}}`
     - **Context Operation** - `type: entity` (aliases: `context_operation`, `entityoperation`). Input: per-key input (each connection sets `input`). gateable by Continue If.
-      - Config: `operation`, `entitySlug`, `identityFieldKey`, `selectedUpdateFields`, `updateValues`, `includeRelations`, `outputs`
+      - Config: `operation`, `entitySlug`, `identityFieldKey`, `allowMissing`, `selectedUpdateFields`, `updateValues`, `includeRelations`, `outputs`
       - Example: `{"ref":"entity","type":"entity","operation":"read","entitySlug":"customer"}`
     - **Send Notification** - `type: notification` (aliases: `send_notification`). Input: single input (key derived from the source output). terminal; gateable by Continue If.
       - Config: `channels`, `titleTemplate`, `messageTemplate`
@@ -107,6 +111,11 @@ class RulebricksFlowNode(UniversalBaseModel):
     Config for node types: flow, foreach, code, api, db, soap, entity. Declared output handles - declare every output you wire to a downstream node.
     """
 
+    auto_run: typing_extensions.Annotated[
+        typing.Optional[bool],
+        FieldMetadata(alias="autoRun"),
+        pydantic.Field(alias="autoRun", description="Config for node types: flow, code."),
+    ] = None
     use_cache: typing_extensions.Annotated[
         typing.Optional[bool],
         FieldMetadata(alias="useCache"),
@@ -172,6 +181,21 @@ class RulebricksFlowNode(UniversalBaseModel):
     Config for node type: code.
     """
 
+    code_pane_mode: typing_extensions.Annotated[
+        typing.Optional[RulebricksFlowNodeCodePaneMode],
+        FieldMetadata(alias="codePaneMode"),
+        pydantic.Field(alias="codePaneMode", description="Config for node type: code."),
+    ] = None
+    summary_source_hash: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="summarySourceHash"),
+        pydantic.Field(alias="summarySourceHash", description="Config for node type: code."),
+    ] = None
+    output_presentation: typing_extensions.Annotated[
+        typing.Optional[RulebricksFlowNodeOutputPresentation],
+        FieldMetadata(alias="outputPresentation"),
+        pydantic.Field(alias="outputPresentation", description="Config for node type: code."),
+    ] = None
     url: typing.Optional[str] = pydantic.Field(default=None)
     """
     Config for node type: api.
@@ -247,21 +271,32 @@ class RulebricksFlowNode(UniversalBaseModel):
         FieldMetadata(alias="defaultValue"),
         pydantic.Field(alias="defaultValue", description="Config for node type: lookup."),
     ] = None
-    provider: typing.Optional[str] = pydantic.Field(default=None)
+    credential_name: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="credentialName"),
+        pydantic.Field(
+            alias="credentialName",
+            description="Config for node type: vault. Credentials configuration label. Select or create the configuration in the editor after import; a name alone does not load credentials.",
+        ),
+    ] = None
+    provider: typing.Optional[RulebricksFlowNodeProvider] = pydantic.Field(default=None)
     """
     Config for node type: vault.
     """
 
-    credentials: typing.Optional[typing.Dict[str, typing.Any]] = pydantic.Field(default=None)
-    """
-    Config for node type: vault.
-    """
-
-    secrets: typing.Optional[typing.List[RulebricksFlowNodeSecretsItem]] = pydantic.Field(default=None)
-    """
-    Config for node type: vault.
-    """
-
+    output_fields: typing_extensions.Annotated[
+        typing.Optional[typing.List[RulebricksFlowNodeOutputFieldsItem]],
+        FieldMetadata(alias="outputFields"),
+        pydantic.Field(alias="outputFields", description="Config for node type: vault."),
+    ] = None
+    credential_settings: typing_extensions.Annotated[
+        typing.Optional[RulebricksFlowNodeCredentialSettings],
+        FieldMetadata(alias="credentialSettings"),
+        pydantic.Field(
+            alias="credentialSettings",
+            description="Config for node type: vault. Credentials display and output-cache settings. Redaction and caching default to enabled; cacheTtlSeconds defaults to 3600 (1–86400). Provider expiration may shorten the cache lifetime. Secrets must be configured in the editor and are never part of the portable schema.",
+        ),
+    ] = None
     operation: typing.Optional[RulebricksFlowNodeOperation] = pydantic.Field(default=None)
     """
     Config for node type: entity.
@@ -276,6 +311,11 @@ class RulebricksFlowNode(UniversalBaseModel):
         typing.Optional[str],
         FieldMetadata(alias="identityFieldKey"),
         pydantic.Field(alias="identityFieldKey", description="Config for node type: entity."),
+    ] = None
+    allow_missing: typing_extensions.Annotated[
+        typing.Optional[bool],
+        FieldMetadata(alias="allowMissing"),
+        pydantic.Field(alias="allowMissing", description="Config for node type: entity."),
     ] = None
     selected_update_fields: typing_extensions.Annotated[
         typing.Optional[typing.Dict[str, bool]],
@@ -306,6 +346,54 @@ class RulebricksFlowNode(UniversalBaseModel):
         typing.Optional[str],
         FieldMetadata(alias="messageTemplate"),
         pydantic.Field(alias="messageTemplate", description="Config for node type: notification."),
+    ] = None
+    rule_name: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="ruleName"),
+        pydantic.Field(
+            alias="ruleName",
+            description="Server-generated display name for the rule referenced by a rule/origin node. Informational on reads and exports; omit when authoring RFS.",
+        ),
+    ] = None
+    rule_description: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="ruleDescription"),
+        pydantic.Field(
+            alias="ruleDescription",
+            description="Server-generated description for the rule referenced by a rule/origin node. Informational on reads and exports; omit when authoring RFS.",
+        ),
+    ] = None
+    input_keys: typing_extensions.Annotated[
+        typing.Optional[typing.List[str]],
+        FieldMetadata(alias="inputKeys"),
+        pydantic.Field(
+            alias="inputKeys",
+            description="Server-generated request keys from the rule version pinned by a rule/origin node. Informational on reads and exports; omit when authoring RFS.",
+        ),
+    ] = None
+    output_keys: typing_extensions.Annotated[
+        typing.Optional[typing.List[str]],
+        FieldMetadata(alias="outputKeys"),
+        pydantic.Field(
+            alias="outputKeys",
+            description="Server-generated response keys from the rule version pinned by a rule/origin node. Informational on reads and exports; omit when authoring RFS.",
+        ),
+    ] = None
+    flow_name: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="flowName"),
+        pydantic.Field(
+            alias="flowName",
+            description="Server-generated display name for the flow referenced by a Run Flow node. Informational on reads and exports; omit when authoring RFS.",
+        ),
+    ] = None
+    flow_description: typing_extensions.Annotated[
+        typing.Optional[str],
+        FieldMetadata(alias="flowDescription"),
+        pydantic.Field(
+            alias="flowDescription",
+            description="Server-generated description for the flow referenced by a Run Flow node. Informational on reads and exports; omit when authoring RFS.",
+        ),
     ] = None
     data: typing.Optional[typing.Dict[str, typing.Any]] = pydantic.Field(default=None)
     """

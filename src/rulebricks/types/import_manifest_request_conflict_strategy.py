@@ -2,4 +2,4 @@
 
 import typing
 
-ImportManifestRequestConflictStrategy = typing.Union[typing.Literal["override", "preserve", "block"], typing.Any]
+ImportManifestRequestConflictStrategy = typing.Union[typing.Literal["override", "block"], typing.Any]

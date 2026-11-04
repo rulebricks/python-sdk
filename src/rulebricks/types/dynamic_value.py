@@ -41,7 +41,7 @@ class DynamicValue(UniversalBaseModel):
 
     metadata: typing.Optional[typing.Dict[str, typing.Any]] = pydantic.Field(default=None)
     """
-    Arbitrary metadata attached to this value (set via metadata_by_name on writes). System-managed values carry provenance here (e.g. the object that generated them).
+    Arbitrary metadata attached to this value (set via metadata on writes). System-managed values carry provenance here (e.g. the object that generated them).
     """
 
     if IS_PYDANTIC_V2:

@@ -55,6 +55,11 @@ class ContextDetail(ContextBase):
     When the context was last updated.
     """
 
+    updated_by: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Display-name snapshot of the user who last updated the context.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

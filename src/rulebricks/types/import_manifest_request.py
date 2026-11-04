@@ -6,17 +6,32 @@ import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .import_manifest_request_conflict_strategy import ImportManifestRequestConflictStrategy
 from .import_manifest_request_manifest import ImportManifestRequestManifest
+from .import_manifest_request_manifest_upload import ImportManifestRequestManifestUpload
 
 
 class ImportManifestRequest(UniversalBaseModel):
-    manifest: ImportManifestRequestManifest = pydantic.Field()
+    """
+    Exactly one of `manifest` and `manifest_upload` is required.
+    """
+
+    import_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Reuse this ID when retrying the same file and options. An import that already completed under this ID is refused instead of creating additional versions.
+    """
+
+    manifest: typing.Optional[ImportManifestRequestManifest] = pydantic.Field(default=None)
     """
     The RBM manifest object containing assets to import. Asset objects inside the manifest intentionally preserve `.rbm`/database casing so exported manifests can be imported without rewriting asset payloads. A compressed manifest is also accepted: the JSON array produced by the compress-json library (for example, the contents of a compressed .rbm file exported with `compress: true`); it is detected and decompressed automatically.
     """
 
+    manifest_upload: typing.Optional[ImportManifestRequestManifestUpload] = pydantic.Field(default=None)
+    """
+    Reference to a manifest sent in parts to `/admin/import/parts/{upload_id}/{part}`, used in place of `manifest` for files larger than 4 MiB of JSON text.
+    """
+
     conflict_strategy: typing.Optional[ImportManifestRequestConflictStrategy] = pydantic.Field(default=None)
     """
-    How to handle assets in the manifest that already exist in the workspace (matched by stable ID, or by name for contexts). 'override' replaces them in place, keeping their workspace ID, slug, folder and access groups but taking the manifest's content and version history (existing versions and their release pins are dropped; contexts are deleted with their stored records and recreated). 'preserve' keeps existing assets unchanged and reuses them for new dependents. 'block' rejects the whole import before any write if anything already exists. Object-managed values are never written.
+    How to handle assets that already exist in the workspace (matched by stable ID, or by name for contexts and vocabulary). 'override' updates them in place and appends local versions, preserving previous versions, release pins, Context records, workspace IDs, slugs, folders and access groups. Imported flows use the exact dependency snapshots in the file. 'block' rejects the whole import if any asset conflicts. The entire import commits atomically. Object-managed values are never written. These are the only supported policies.
     """
 
     target_folder_name: typing.Optional[str] = pydantic.Field(default=None)
@@ -31,12 +46,12 @@ class ImportManifestRequest(UniversalBaseModel):
 
     clear_history: typing.Optional[bool] = pydantic.Field(default=None)
     """
-    Clear imported edit history, typically for templates.
+    Legacy option accepted but ignored. Existing history is always preserved; source edit diffs are never replayed.
     """
 
     preview_only: typing.Optional[bool] = pydantic.Field(default=None)
     """
-    Return the server-authoritative create/reuse/reject plan without writing.
+    Return the server-authoritative create/replace/omit/reject plan without writing.
     """
 
     if IS_PYDANTIC_V2:

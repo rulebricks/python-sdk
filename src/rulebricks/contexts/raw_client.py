@@ -208,9 +208,9 @@ class RawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -320,9 +320,9 @@ class RawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -596,9 +596,9 @@ class RawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -724,9 +724,9 @@ class RawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -852,9 +852,9 @@ class RawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -979,9 +979,9 @@ class RawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1199,9 +1199,9 @@ class AsyncRawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1311,9 +1311,9 @@ class AsyncRawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1587,9 +1587,9 @@ class AsyncRawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1715,9 +1715,9 @@ class AsyncRawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1843,9 +1843,9 @@ class AsyncRawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -1970,9 +1970,9 @@ class AsyncRawContextsClient:
                 raise ContentTooLargeError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        ContextOperationError,
+                        typing.Any,
                         parse_obj_as(
-                            type_=ContextOperationError,  # type: ignore
+                            type_=typing.Any,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

@@ -2,4 +2,4 @@
 
 import typing
 
-ImportManifestResponseOutcome = typing.Union[typing.Literal["complete", "partial", "rejected"], typing.Any]
+ImportManifestResponseOutcome = typing.Union[typing.Literal["complete", "rejected"], typing.Any]

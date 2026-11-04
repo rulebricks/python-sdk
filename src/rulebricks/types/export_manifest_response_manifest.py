@@ -46,7 +46,7 @@ class ExportManifestResponseManifest(UniversalBaseModel):
 
     rules: typing.Optional[typing.List[ManifestLabeledAsset]] = pydantic.Field(default=None)
     """
-    Exported rules.
+    Exported rules. When a rule's draft rows, schemas, and groups equal its current version, `data.conditions` is omitted and `data.conditions_from_version` names that version; the draft rows are that version's `rows`.
     """
 
     flows: typing.Optional[typing.List[ManifestLabeledAsset]] = pydantic.Field(default=None)
