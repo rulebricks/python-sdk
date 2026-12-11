@@ -7,8 +7,9 @@ authors = ["Sid Garimella <sid@rulebricks.com>"]
 packages = [{ include = "rulebricks", from = "src" }]
 
 [tool.poetry.dependencies]
-python = "^3.8"
+python = "^3.10"
 httpx = ">=0.21.2"
+anyio = ">=4.14.2"           # HTTPX uses AnyIO. Require the fix for CVE-2026-63374.
 pydantic = ">= 1.9.2"
 typing_extensions = ">= 4.0.0"
 tabulate = "^0.8.9"            # Replace with the version you're using
