@@ -14,6 +14,8 @@ General API reference documentation is available on our User Guide [here](https:
 
 ## Installation
 
+The SDK requires Python 3.10 or newer.
+
 Add this dependency to your project's build file:
 
 ```bash
